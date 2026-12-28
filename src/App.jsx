@@ -3789,7 +3789,7 @@ import { ApiAccountPage, ApiAdminPage, ApiVendorPage } from './MarketplacePortal
           }, registerCustomer);
         }
         if (/^\/admin(?:\/|$)/.test(route)) {
-          if (admin && getToken('admin')) return <ApiAdminPage logout={async () => { await apiLogout('admin'); setAdmin(false); navigate('/admin/login'); }} />;
+          if (admin && getToken('admin')) return <ApiAdminPage logout={async () => { await apiLogout('admin'); setAdmin(false); navigate('/'); }} />;
           const section = route.split('/')[2];
           const mode = ['forgot-password', 'reset-password', 'password-updated'].includes(section) ? section : 'login';
           return authScreen('/admin', 'Admin', mode, async (identity, password, remember, action, token) => {
@@ -3801,7 +3801,7 @@ import { ApiAccountPage, ApiAdminPage, ApiVendorPage } from './MarketplacePortal
         if (/^\/vendor(?:\/|$)/.test(route)) {
           const section = route.split('/')[2];
           if (section === 'status') return <VendorStatus application={application} navigate={navigate} />;
-          if (getToken('vendor') && !section) return <ApiVendorPage logout={async () => { await apiLogout('vendor'); setVendorId(null); navigate('/vendor/login'); }} />;
+          if (getToken('vendor') && !section) return <ApiVendorPage logout={async () => { await apiLogout('vendor'); setVendorId(null); navigate('/'); }} />;
           const mode = ['register', 'registered', 'forgot-password', 'reset-password', 'password-updated'].includes(section) ? section : 'login';
           return authScreen('/vendor', 'Vendor', mode, async (identity, password, remember, action, token) => {
             const failure = await handleApiLogin('vendor', identity, password, remember, action, token);

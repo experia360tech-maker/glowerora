@@ -1,5 +1,8 @@
 import { useState, useEffect, useMemo, useRef, createContext, useContext } from 'react';
+import { AuthScreen, Field, PasswordFields, ProductEditor, field, panel, primary, secondary } from './AuditUI';
 import Chart from 'chart.js/auto';
+import { api, getToken, listData, login as apiLogin, logout as apiLogout, setToken, unwrap } from './api';
+import { ApiAccountPage, ApiAdminPage, ApiVendorPage } from './MarketplacePortals';
 
 // Self-contained Redux Toolkit + React-Redux Engine (configureStore, createSlice, createAsyncThunk, Provider, useSelector, useDispatch)
     const StoreContext = createContext(null);
@@ -128,25 +131,6 @@ import Chart from 'chart.js/auto';
     };
 
     // =========================================================================
-    // 3. MOCK CATALOG, CATEGORIES, BRANDS, INGREDIENTS, JOURNAL
-    // =========================================================================
-    const CATEGORIES = [
-      'Skincare', 'Makeup', 'Haircare', 'Fragrance', 'Bath and body',
-      'Beauty tools', 'Sunscreen', 'Face care', 'Lip care', 'Eye care',
-      'Luxury beauty', 'Organic beauty', "Men's grooming"
-    ];
-
-    const BRANDS = [
-      { id: 'b1', name: 'Lumière Botanica', origin: 'Paris', tagline: 'Cold-pressed botanical actives', status: 'Active' },
-      { id: 'b2', name: 'Maison Velours', origin: 'Milan', tagline: 'Haute couture velvet pigments', status: 'Active' },
-      { id: 'b3', name: 'Aura Pure', origin: 'Seoul', tagline: 'Barrier-first glass skin lab', status: 'Active' },
-      { id: 'b4', name: 'Solène Paris', origin: 'Grasse', tagline: 'Artisanal floral-amber elixirs', status: 'Active' },
-      { id: 'b5', name: 'Kōsei Lab', origin: 'Tokyo', tagline: 'Precision peptide & ceramide science', status: 'Active' },
-      { id: 'b6', name: 'Éclat Atelier', origin: 'Zurich', tagline: 'Cellular luxury skincare', status: 'Active' },
-    ];
-
-    const SKIN_CONCERNS = ['Dryness', 'Acne-Prone Skin', 'Dullness', 'Fine Lines', 'Sensitivity', 'Hyperpigmentation', 'Frizz & Damage', 'Sun Protection'];
-    const SKIN_TYPES = ['All Skin Types', 'Dry', 'Oily', 'Combination', 'Sensitive', 'Normal'];
     const INGREDIENTS_DB = [
       { name: 'Niacinamide', benefit: 'Refines pores, balances oil, and brightens uneven tone', concentration: '5% - 10%', bestFor: 'Acne-Prone Skin, Dullness' },
       { name: 'Hyaluronic Acid', benefit: 'Multi-molecular hydration that plumps fine dehydration lines', concentration: '2% Multi-Weight', bestFor: 'Dryness, Fine Lines' },
@@ -158,261 +142,6 @@ import Chart from 'chart.js/auto';
       { name: 'Bakuchiol', benefit: 'Gentle botanical retinol alternative safe for sensitive skin', concentration: '1.5% Pure', bestFor: 'Sensitivity, Fine Lines' },
     ];
 
-    const INITIAL_PRODUCTS = [
-      {
-        id: 'p1', name: 'Cellular Dew Botanical Serum', brand: 'Lumière Botanica', category: 'Skincare',
-        subCategories: ['Face care', 'Luxury beauty', 'Organic beauty'],
-        price: 94, originalPrice: 112, rating: 4.9, reviewsCount: 342, stock: 48,
-        isNew: true, isBestSeller: true, isTrending: true, isEditorsPick: true, isCustomerFav: true,
-        images: [IMAGES.serum, IMAGES.portrait, IMAGES.hero],
-        concerns: ['Dullness', 'Dryness', 'Hyperpigmentation'], skinTypes: ['All Skin Types', 'Dry', 'Combination'],
-        ingredients: ['Vitamin C', 'Hyaluronic Acid', 'Squalane'],
-        sizes: ['30 ml', '50 ml'], shades: [],
-        description: 'A golden, cold-pressed botanical elixir combining 15% stabilized Vitamin C with multi-weight Hyaluronic Acid for instant glass-skin luminosity.',
-        usage: 'Warm 3–4 drops between fingertips and press gently onto damp skin morning and evening before moisturizer.',
-        benefits: ['Visibly brightens dull tone in 7 days', 'Locks in 48-hour dewy hydration', 'Non-comedogenic & dermatologist-tested'],
-        reviews: [
-          { id: 'r1', user: 'Ananya M.', rating: 5, date: '2026-11-18', title: 'Instant morning radiance', comment: 'Two drops under SPF gives my skin the most natural lit-from-within sheen without any stickiness.' },
-          { id: 'r2', user: 'Claire V.', rating: 5, date: '2026-11-04', title: 'Worth every penny', comment: 'Faded my post-blemish marks in three weeks and feels like silk.' }
-        ]
-      },
-      {
-        id: 'p2', name: 'Velour Satin Lip & Cheek Duo', brand: 'Maison Velours', category: 'Makeup',
-        subCategories: ['Lip care', 'Luxury beauty'],
-        price: 58, originalPrice: 58, rating: 4.8, reviewsCount: 219, stock: 64,
-        isNew: true, isBestSeller: true, isTrending: true, isEditorsPick: false, isCustomerFav: true,
-        images: [IMAGES.makeup, IMAGES.portrait, IMAGES.hero],
-        concerns: ['Dryness'], skinTypes: ['All Skin Types'],
-        ingredients: ['Squalane', 'Hyaluronic Acid'],
-        sizes: ['Full Size Set'],
-        shades: [
-          { name: '01 Plum Velours', hex: '#6D3155', undertone: 'Cool', depth: 'Deep' },
-          { name: '02 Rose Cachemire', hex: '#C77D93', undertone: 'Neutral', depth: 'Medium' },
-          { name: '03 Figuier Rouge', hex: '#9E4760', undertone: 'Warm', depth: 'Medium-Deep' },
-          { name: '04 Petal Bare', hex: '#D6A6B7', undertone: 'Neutral', depth: 'Light' }
-        ],
-        description: 'Weightless cashmere-matte lip color paired with a cloud-soft cream blush compact infused with plant squalane.',
-        usage: 'Swipe lipstick directly onto lips and tap the compact blush high on cheekbones with fingertips.',
-        benefits: ['8-hour featherlight comfort', 'Buildable couture pigment', 'Hydrating squalane core'],
-        reviews: [
-          { id: 'r3', user: 'Elena R.', rating: 5, date: '2026-11-12', title: 'Plum Velours is iconic', comment: 'The most flattering berry-plum shade I own, and the blush blends in seconds.' }
-        ]
-      },
-      {
-        id: 'p3', name: 'Rosewater & Amber Eau de Parfum', brand: 'Solène Paris', category: 'Fragrance',
-        subCategories: ['Luxury beauty', 'Gift sets'],
-        price: 145, originalPrice: 165, rating: 4.9, reviewsCount: 184, stock: 22,
-        isNew: false, isBestSeller: true, isTrending: true, isEditorsPick: true, isCustomerFav: true,
-        images: [IMAGES.fragrance, IMAGES.hero],
-        concerns: ['Dryness'], skinTypes: ['All Skin Types'],
-        ingredients: ['Squalane'],
-        sizes: ['50 ml', '100 ml'], shades: [],
-        description: 'Hand-macerated Centifolia rose, crushed pink pepper, and warm ambergris resin in a sculptural crystal flacon.',
-        usage: 'Mist onto pulse points—wrists, collarbone, and behind the ears—after moisturizing.',
-        benefits: ['12-hour skin-scent longevity', 'Small-batch Grasse botanicals', 'Refillable glass flacon'],
-        reviews: [
-          { id: 'r4', user: 'Meera K.', rating: 5, date: '2026-10-29', title: 'Compliment magnet', comment: 'Warm, powdery, never overpowering. Smells like a luxury boutique hotel.' }
-        ]
-      },
-      {
-        id: 'p4', name: 'Ceramide Barrier Cloud Crème + Gua Sha', brand: 'Aura Pure', category: 'Skincare',
-        subCategories: ['Face care', 'Beauty tools', 'Luxury beauty'],
-        price: 78, originalPrice: 92, rating: 4.8, reviewsCount: 410, stock: 35,
-        isNew: false, isBestSeller: true, isTrending: false, isEditorsPick: true, isCustomerFav: true,
-        images: [IMAGES.cream, IMAGES.serum],
-        concerns: ['Dryness', 'Sensitivity', 'Fine Lines'], skinTypes: ['Dry', 'Sensitive', 'Normal'],
-        ingredients: ['Ceramides', 'Peptides', 'Hyaluronic Acid'],
-        sizes: ['50 ml + Tool'], shades: [],
-        description: 'Whipped 3:1:1 ceramide barrier cream paired with a hand-carved rose quartz Gua Sha for sculpted, calm skin.',
-        usage: 'Apply a pearl-sized amount evening and morning; glide chilled Gua Sha upward along jawline.',
-        benefits: ['Repairs stressed moisture barrier', 'Reduces visible redness overnight', 'Depuffs facial contours'],
-        reviews: []
-      },
-      {
-        id: 'p5', name: 'Niacinamide 10% Pore Refining Drops', brand: 'Kōsei Lab', category: 'Face care',
-        subCategories: ['Skincare', 'Acne-Prone'],
-        price: 46, originalPrice: 54, rating: 4.7, reviewsCount: 289, stock: 90,
-        isNew: true, isBestSeller: false, isTrending: true, isEditorsPick: false, isCustomerFav: true,
-        images: [IMAGES.serum, IMAGES.cream],
-        concerns: ['Acne-Prone Skin', 'Dullness', 'Hyperpigmentation'], skinTypes: ['Oily', 'Combination', 'Sensitive'],
-        ingredients: ['Niacinamide', 'Hyaluronic Acid'],
-        sizes: ['30 ml'], shades: [],
-        description: 'Clinical-grade 10% Niacinamide buffered with zinc PCA and soothing panthenol to clarify congested pores.',
-        usage: 'Apply 2 drops after cleansing before heavier serums or moisturizers.',
-        benefits: ['Balances excess sebum', 'Minimizes enlarged pore appearance', 'Gentle alcohol-free base'],
-        reviews: []
-      },
-      {
-        id: 'p6', name: 'Botanical Silk Hair Elixir', brand: 'Lumière Botanica', category: 'Haircare',
-        subCategories: ['Organic beauty', 'Luxury beauty'],
-        price: 62, originalPrice: 62, rating: 4.8, reviewsCount: 156, stock: 41,
-        isNew: false, isBestSeller: true, isTrending: true, isEditorsPick: true, isCustomerFav: false,
-        images: [IMAGES.fragrance, IMAGES.serum],
-        concerns: ['Frizz & Damage', 'Dryness'], skinTypes: ['All Skin Types'],
-        ingredients: ['Squalane'],
-        sizes: ['50 ml', '100 ml'], shades: [],
-        description: 'Infused with camellia seed, rosemary leaf, and weightless squalane to seal split ends and impart mirror shine.',
-        usage: 'Warm 1–2 drops in palms and smooth through damp or dry mid-lengths and ends.',
-        benefits: ['Heat protection up to 230°C', 'Zero greasy residue', '72-hour frizz control'],
-        reviews: []
-      },
-      {
-        id: 'p7', name: 'Invisible Dew SPF 50+ Veil', brand: 'Aura Pure', category: 'Sunscreen',
-        subCategories: ['Skincare', 'Face care'],
-        price: 42, originalPrice: 48, rating: 4.9, reviewsCount: 512, stock: 75,
-        isNew: true, isBestSeller: true, isTrending: true, isEditorsPick: true, isCustomerFav: true,
-        images: [IMAGES.cream, IMAGES.portrait],
-        concerns: ['Sun Protection', 'Sensitivity', 'Dullness'], skinTypes: ['All Skin Types', 'Oily', 'Sensitive'],
-        ingredients: ['Niacinamide', 'Hyaluronic Acid', 'Ceramides'],
-        sizes: ['50 ml'], shades: [],
-        description: 'Zero-white-cast Korean UV essence that doubles as a hydrating makeup-gripping primer.',
-        usage: 'Apply two finger-lengths generously as the final step of your morning skincare routine.',
-        benefits: ['Broad spectrum UVA/UVB PA++++', 'No eye sting or pilling', 'Dewy satin finish'],
-        reviews: []
-      },
-      {
-        id: 'p8', name: 'Silk Skin Luminous Foundation', brand: 'Maison Velours', category: 'Makeup',
-        subCategories: ['Face care', 'Luxury beauty'],
-        price: 68, originalPrice: 68, rating: 4.8, reviewsCount: 274, stock: 52,
-        isNew: false, isBestSeller: true, isTrending: false, isEditorsPick: true, isCustomerFav: true,
-        images: [IMAGES.portrait, IMAGES.makeup],
-        concerns: ['Dullness', 'Dryness'], skinTypes: ['Dry', 'Normal', 'Combination'],
-        ingredients: ['Hyaluronic Acid', 'Peptides', 'Squalane'],
-        sizes: ['30 ml'],
-        shades: [
-          { name: '110 Porcelain Ivory', hex: '#F3DFD3', undertone: 'Cool', depth: 'Fair' },
-          { name: '220 Warm Sand', hex: '#E0C0A6', undertone: 'Warm', depth: 'Light' },
-          { name: '310 Golden Honey', hex: '#C79B78', undertone: 'Warm', depth: 'Medium' },
-          { name: '340 Neutral Olive', hex: '#B89275', undertone: 'Neutral', depth: 'Medium' },
-          { name: '420 Rich Caramel', hex: '#966A4B', undertone: 'Warm', depth: 'Medium-Deep' },
-          { name: '510 Deep Espresso', hex: '#5D3C2B', undertone: 'Cool', depth: 'Deep' }
-        ],
-        description: 'Serum-infused medium buildable foundation delivering a second-skin satin finish that never settles into fine lines.',
-        usage: 'Blend from the center of the face outward using a damp sponge or buffing brush.',
-        benefits: ['16-hour breathable wear', 'Skincare-first 72% serum base', 'True-to-tone oxidation-free pigments'],
-        reviews: []
-      },
-      {
-        id: 'p9', name: 'Peptide Firming Eye Contour Balm', brand: 'Éclat Atelier', category: 'Eye care',
-        subCategories: ['Skincare', 'Luxury beauty'],
-        price: 86, originalPrice: 98, rating: 4.8, reviewsCount: 143, stock: 31,
-        isNew: true, isBestSeller: false, isTrending: true, isEditorsPick: true, isCustomerFav: false,
-        images: [IMAGES.cream, IMAGES.portrait],
-        concerns: ['Fine Lines', 'Dullness', 'Dryness'], skinTypes: ['All Skin Types', 'Sensitive'],
-        ingredients: ['Peptides', 'Bakuchiol', 'Ceramides'],
-        sizes: ['15 ml'], shades: [],
-        description: 'Cooling tri-peptide eye balm with gentle bakuchiol to smooth crow’s feet and brighten dark under-eye shadows.',
-        usage: 'Tap a rice-grain amount gently along the orbital bone morning and night.',
-        benefits: ['Reduces morning puffiness', 'Smooths crepey texture', 'Safe for sensitive eyes'],
-        reviews: []
-      },
-      {
-        id: 'p10', name: 'Plum Peptide Overnight Lip Mask', brand: 'Maison Velours', category: 'Lip care',
-        subCategories: ['Skincare', 'Makeup'],
-        price: 32, originalPrice: 36, rating: 4.9, reviewsCount: 398, stock: 110,
-        isNew: false, isBestSeller: true, isTrending: true, isEditorsPick: false, isCustomerFav: true,
-        images: [IMAGES.makeup, IMAGES.cream],
-        concerns: ['Dryness', 'Fine Lines'], skinTypes: ['All Skin Types'],
-        ingredients: ['Peptides', 'Ceramides', 'Squalane'],
-        sizes: ['20 g'],
-        shades: [
-          { name: 'Sheer Plum', hex: '#8E496E', undertone: 'Cool', depth: 'Light' },
-          { name: 'Rose Glaze', hex: '#D6A6B7', undertone: 'Neutral', depth: 'Light' }
-        ],
-        description: 'Cushion-rich overnight lip treatment packed with biomimetic peptides and plum seed butter.',
-        usage: 'Smooth a generous layer onto lips before sleep or wear sheer by day.',
-        benefits: ['Heals chapped lips overnight', 'Visible plumping peptide boost', 'Non-sticky cushion gloss'],
-        reviews: []
-      },
-      {
-        id: 'p11', name: 'Velvet Body Soufflé & Dry Oil', brand: 'Solène Paris', category: 'Bath and body',
-        subCategories: ['Luxury beauty', 'Organic beauty'],
-        price: 64, originalPrice: 75, rating: 4.7, reviewsCount: 118, stock: 40,
-        isNew: false, isBestSeller: false, isTrending: false, isEditorsPick: false, isCustomerFav: true,
-        images: [IMAGES.fragrance, IMAGES.cream],
-        concerns: ['Dryness', 'Sensitivity'], skinTypes: ['Dry', 'Normal', 'Sensitive'],
-        ingredients: ['Squalane', 'Ceramides'],
-        sizes: ['200 ml'], shades: [],
-        description: 'Whipped shea and rosewater body soufflé that melts on contact, leaving skin velvety and delicately scented.',
-        usage: 'Massage onto warm skin immediately after showering.',
-        benefits: ['Deep 24-hour nourishment', 'Fast-absorbing satin finish', 'Warm rose-amber aroma'],
-        reviews: []
-      },
-      {
-        id: 'p12', name: 'Rose Quartz Sculpting Ritual Tool', brand: 'Éclat Atelier', category: 'Beauty tools',
-        subCategories: ['Luxury beauty', 'Skincare'],
-        price: 44, originalPrice: 52, rating: 4.8, reviewsCount: 165, stock: 58,
-        isNew: false, isBestSeller: true, isTrending: false, isEditorsPick: true, isCustomerFav: false,
-        images: [IMAGES.cream, IMAGES.hero],
-        concerns: ['Dullness', 'Fine Lines'], skinTypes: ['All Skin Types'],
-        ingredients: [],
-        sizes: ['Standard'], shades: [],
-        description: 'Ergonomically contoured natural rose quartz facial stone designed to stimulate lymphatic drainage.',
-        usage: 'Use with 4 drops of facial oil in upward, outward strokes for 3 minutes.',
-        benefits: ['Visibly lifts & depuffs', 'Enhances serum absorption', 'Includes velvet travel pouch'],
-        reviews: []
-      },
-      {
-        id: 'p13', name: 'Phyto-Retinol Bakuchiol Night Oil', brand: 'Lumière Botanica', category: 'Organic beauty',
-        subCategories: ['Skincare', 'Luxury beauty', 'Face care'],
-        price: 88, originalPrice: 105, rating: 4.9, reviewsCount: 204, stock: 29,
-        isNew: true, isBestSeller: false, isTrending: true, isEditorsPick: true, isCustomerFav: true,
-        images: [IMAGES.serum, IMAGES.fragrance],
-        concerns: ['Fine Lines', 'Sensitivity', 'Acne-Prone Skin'], skinTypes: ['Sensitive', 'Dry', 'Combination'],
-        ingredients: ['Bakuchiol', 'Squalane', 'Retinol'],
-        sizes: ['30 ml'], shades: [],
-        description: '100% organic cold-pressed bakuchiol + 0.3% encapsulated retinol alternative for gentle overnight resurfacing.',
-        usage: 'Press 3 drops into skin as the final step of your evening ritual.',
-        benefits: ['Refines texture without peeling', 'Pregnancy-friendly botanical base', '100% certified organic actives'],
-        reviews: []
-      },
-      {
-        id: 'p14', name: 'Cedar & Bergamot Men’s Recovery Balm', brand: 'Kōsei Lab', category: "Men's grooming",
-        subCategories: ['Skincare', 'Face care'],
-        price: 52, originalPrice: 60, rating: 4.8, reviewsCount: 97, stock: 45,
-        isNew: false, isBestSeller: false, isTrending: false, isEditorsPick: false, isCustomerFav: true,
-        images: [IMAGES.cream, IMAGES.fragrance],
-        concerns: ['Sensitivity', 'Dryness', 'Acne-Prone Skin'], skinTypes: ['All Skin Types', 'Oily', 'Sensitive'],
-        ingredients: ['Niacinamide', 'Ceramides', 'Hyaluronic Acid'],
-        sizes: ['75 ml'], shades: [],
-        description: 'Ultra-matte post-shave and daily recovery gel-cream that calms razor irritation and hydrates without shine.',
-        usage: 'Apply morning and evening after cleansing or shaving.',
-        benefits: ['Soothes razor burn instantly', 'Matte zero-shine finish', 'Crisp cedar-bergamot scent'],
-        reviews: []
-      },
-      {
-        id: 'p15', name: 'The Grand Atelier Glow Gift Coffret', brand: 'Éclat Atelier', category: 'Luxury beauty',
-        subCategories: ['Skincare', 'Makeup', 'Gift sets'],
-        price: 168, originalPrice: 215, rating: 5.0, reviewsCount: 89, stock: 18,
-        isNew: true, isBestSeller: true, isTrending: true, isEditorsPick: true, isCustomerFav: true,
-        images: [IMAGES.hero, IMAGES.serum, IMAGES.makeup],
-        concerns: ['Dullness', 'Dryness', 'Fine Lines'], skinTypes: ['All Skin Types'],
-        ingredients: ['Vitamin C', 'Hyaluronic Acid', 'Peptides'],
-        sizes: ['4-Piece Coffret'], shades: [],
-        description: 'Our signature keepsake box housing Cellular Dew Serum, Velour Lip & Cheek Duo, Rose Quartz Tool, and Silk Pouch.',
-        usage: 'A complete day-to-night luxury ritual ready for gifting.',
-        benefits: ['Save 22% vs individual pieces', 'Signature plum ribbon gift box', 'Complimentary handwritten note'],
-        reviews: []
-      }
-    ];
-
-    const BEFORE_AFTER_CASES = [
-      {
-        id: 'ba1', name: 'Priya S., 29', concern: 'Dullness & Uneven Tone', duration: '4 Weeks',
-        routine: 'Cellular Dew Botanical Serum + Invisible Dew SPF 50+',
-        quote: 'My cheeks look visibly brighter and my post-acne marks softened without irritation.',
-        beforeLabel: 'Week 0: Dehydrated & Uneven', afterLabel: 'Week 4: Glass-Skin Luminosity',
-        image: IMAGES.portrait
-      },
-      {
-        id: 'ba2', name: 'Camille L., 34', concern: 'Barrier Sensitivity & Dryness', duration: '3 Weeks',
-        routine: 'Ceramide Barrier Cloud Crème + Phyto-Retinol Night Oil',
-        quote: 'Winter redness calmed down within 10 days and my makeup sits smoothly again.',
-        beforeLabel: 'Week 0: Flaky & Sensitized', afterLabel: 'Week 3: Calm & Plump',
-        image: IMAGES.hero
-      }
-    ];
-
     // =========================================================================
     // 4. REDUX TOOLKIT — ALL 11 SLICES + STORE
     // =========================================================================
@@ -420,51 +149,39 @@ import Chart from 'chart.js/auto';
     // 1. authSlice
     const authSlice = createSlice({
       name: 'auth',
-      initialState: loadLS('auth', {
-        isAuthenticated: true,
-        user: {
-          name: 'Aria Kapoor',
-          email: 'aria.kapoor@glowora.com',
-          tier: 'Atelier Privé Member',
-          skinType: 'Combination',
-          points: 1420,
-          newsletter: true,
-        },
-        addresses: [
-          { id: 'addr1', label: 'Home — Bandra West', street: '14 Pali Hill, Apt 5B', city: 'Mumbai', zip: '400050', phone: '+91 98200 11223', isDefault: true },
-          { id: 'addr2', label: 'Studio — Lower Parel', street: 'Level 8, One Lodha Place', city: 'Mumbai', zip: '400013', phone: '+91 98200 44556', isDefault: false }
-        ]
-      }),
+      initialState: {
+        isAuthenticated: false,
+        user: null,
+        addresses: [],
+      },
       reducers: {
+        setAddresses: (state, action) => { state.addresses = action.payload || []; },
         loginSuccess: (state, action) => {
           state.isAuthenticated = true;
-          state.user = { ...state.user, ...action.payload };
-          saveLS('auth', state);
+          state.remember = action.payload.remember;
+          if (state.user?.email !== action.payload.profile.email) state.addresses = [];
+          state.user = action.payload.profile;
         },
         registerUser: (state, action) => {
-          state.isAuthenticated = true;
-          state.user = { ...action.payload, tier: 'Atelier Member', points: 250, newsletter: true };
-          saveLS('auth', state);
+          state.isAuthenticated = false;
+          state.remember = false;
         },
         logout: (state) => {
           state.isAuthenticated = false;
-          saveLS('auth', state);
         },
         updateProfile: (state, action) => {
           state.user = { ...state.user, ...action.payload };
-          saveLS('auth', state);
         },
         addAddress: (state, action) => {
-          state.addresses.push({ id: 'addr_' + Date.now(), ...action.payload });
-          saveLS('auth', state);
+          const existing = state.addresses.find(address => address.id === action.payload.id);
+          if (existing) Object.assign(existing, action.payload);
+          else state.addresses.push({ ...action.payload, id: 'addr_' + Date.now() });
         },
         removeAddress: (state, action) => {
           state.addresses = state.addresses.filter(a => a.id !== action.payload);
-          saveLS('auth', state);
         },
         toggleNewsletter: (state, action) => {
           state.user.newsletter = action.payload !== undefined ? action.payload : !state.user.newsletter;
-          saveLS('auth', state);
         }
       }
     });
@@ -473,13 +190,18 @@ import Chart from 'chart.js/auto';
     const productSlice = createSlice({
       name: 'products',
       initialState: {
-        items: loadLS('products', INITIAL_PRODUCTS),
-        brands: BRANDS,
-        categories: CATEGORIES,
+        items: [],
+        brands: [],
+        categories: [],
         selectedProductId: null,
         quickViewProductId: null,
       },
       reducers: {
+        replaceCatalog: (state, action) => {
+          state.items = action.payload.items;
+          state.brands = action.payload.brands || [];
+          state.categories = action.payload.categories || [];
+        },
         setSelectedProduct: (state, action) => { state.selectedProductId = action.payload; },
         setQuickViewProduct: (state, action) => { state.quickViewProductId = action.payload; },
         addReview: (state, action) => {
@@ -492,6 +214,14 @@ import Chart from 'chart.js/auto';
             p.rating = Number(((p.rating * 0.7) + (avg * 0.3)).toFixed(1));
             saveLS('products', state.items);
           }
+        },
+        removeReview: (state, { payload }) => {
+          const product = state.items.find(item => item.id === payload.id);
+          if (!product || !product.reviews.some(review => review.id === payload.reviewId)) return;
+          product.reviews = product.reviews.filter(review => review.id !== payload.reviewId);
+          product.reviewsCount = Math.max(0, product.reviewsCount - 1);
+          if (product.reviews.length) product.rating = Number((product.reviews.reduce((sum, review) => sum + review.rating, 0) / product.reviews.length).toFixed(1));
+          saveLS('products', state.items);
         },
         addProduct: (state, action) => {
           state.items.unshift({
@@ -512,6 +242,11 @@ import Chart from 'chart.js/auto';
           });
           saveLS('products', state.items);
         },
+        updateProduct: (state, { payload }) => {
+          const product = state.items.find(item => item.id === payload.id);
+          if (product) Object.assign(product, payload);
+          saveLS('products', state.items);
+        },
         updateProductStock: (state, action) => {
           const { id, stock } = action.payload;
           const p = state.items.find(i => i.id === id);
@@ -526,31 +261,30 @@ import Chart from 'chart.js/auto';
         },
         addBrand: (state, action) => {
           state.brands.push({ id: 'b_' + Date.now(), status: 'Active', ...action.payload });
+          saveLS('brands', state.brands);
         },
         addCategory: (state, action) => {
           if (!state.categories.includes(action.payload)) state.categories.push(action.payload);
+          saveLS('categories', state.categories);
         }
       }
     });
 
     // 3. cartSlice
-    const COUPONS_INITIAL = {
-      'GLOW20': { code: 'GLOW20', discountPct: 20, desc: '20% off orders over $100', minOrder: 100, active: true },
-      'LUXE15': { code: 'LUXE15', discountPct: 15, desc: '15% off sitewide', minOrder: 0, active: true },
-      'WELCOME10': { code: 'WELCOME10', discountPct: 10, desc: '10% off first Atelier order', minOrder: 0, active: true },
-    };
-
     const cartSlice = createSlice({
       name: 'cart',
-      initialState: loadLS('cart', {
-        items: [
-          { key: 'p1__30 ml__', productId: 'p1', name: 'Cellular Dew Botanical Serum', brand: 'Lumière Botanica', price: 94, image: IMAGES.serum, size: '30 ml', shade: '', qty: 1 }
-        ],
+      initialState: {
+        items: [],
         drawerOpen: false,
         appliedCoupon: null,
         bundleDiscountPct: 0,
-      }),
+      },
       reducers: {
+        replaceCart: (state, action) => {
+          state.items = action.payload || [];
+          state.appliedCoupon = null;
+          state.bundleDiscountPct = 0;
+        },
         toggleCartDrawer: (state, action) => {
           state.drawerOpen = action.payload !== undefined ? action.payload : !state.drawerOpen;
         },
@@ -564,6 +298,7 @@ import Chart from 'chart.js/auto';
             state.items.push({
               key,
               productId: product.id,
+              vendorId: product.vendorId,
               name: product.name,
               brand: product.brand,
               price: product.price,
@@ -610,8 +345,9 @@ import Chart from 'chart.js/auto';
     // 4. wishlistSlice
     const wishlistSlice = createSlice({
       name: 'wishlist',
-      initialState: loadLS('wishlist', ['p2', 'p3']),
+      initialState: [],
       reducers: {
+        replaceWishlist: (_state, action) => action.payload || [],
         toggleWishlist: (state, action) => {
           const id = action.payload;
           const idx = state.indexOf(id);
@@ -628,6 +364,8 @@ import Chart from 'chart.js/auto';
       initialState: {
         category: 'All',
         brand: 'All',
+        size: 'All',
+        color: 'All',
         maxPrice: 250,
         concern: 'All',
         skinType: 'All',
@@ -646,6 +384,8 @@ import Chart from 'chart.js/auto';
         resetFilters: (state) => {
           state.category = 'All';
           state.brand = 'All';
+          state.size = 'All';
+          state.color = 'All';
           state.maxPrice = 250;
           state.concern = 'All';
           state.skinType = 'All';
@@ -670,7 +410,7 @@ import Chart from 'chart.js/auto';
           budget: 'Luxury'
         },
         completed: false,
-        recommendedIds: ['p1', 'p7', 'p2']
+        recommendedIds: []
       }),
       reducers: {
         setQuizAnswer: (state, action) => {
@@ -695,8 +435,8 @@ import Chart from 'chart.js/auto';
     const routineSlice = createSlice({
       name: 'routine',
       initialState: loadLS('routine', {
-        am: { cleanser: 'p5', serum: 'p1', moisturizer: 'p4', spf: 'p7' },
-        pm: { cleanser: 'p5', treatment: 'p13', moisturizer: 'p4', eyeLip: 'p10' }
+        am: { cleanser: '', serum: '', moisturizer: '', spf: '' },
+        pm: { cleanser: '', treatment: '', moisturizer: '', eyeLip: '' }
       }),
       reducers: {
         setRoutineSlot: (state, action) => {
@@ -710,7 +450,7 @@ import Chart from 'chart.js/auto';
     // 8. comparisonSlice
     const comparisonSlice = createSlice({
       name: 'comparison',
-      initialState: ['p1', 'p4'],
+      initialState: [],
       reducers: {
         toggleCompare: (state, action) => {
           const id = action.payload;
@@ -722,16 +462,16 @@ import Chart from 'chart.js/auto';
       }
     });
 
-    // 9. orderSlice (with createAsyncThunk for async checkout simulation!)
+    // 9. orderSlice
     const placeOrderAsync = createAsyncThunk(
       'orders/placeOrder',
       async (orderPayload) => {
         await new Promise(r => setTimeout(r, 350));
         return {
           id: 'GLW-' + Math.floor(100000 + Math.random() * 900000),
-          date: '2026-12-01',
+          date: new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }),
           status: 'Order Confirmed',
-          trackingStep: 1,
+          trackingStep: 0,
           returnRequested: false,
           ...orderPayload
         };
@@ -740,31 +480,18 @@ import Chart from 'chart.js/auto';
 
     const orderSlice = createSlice({
       name: 'orders',
-      initialState: loadLS('orders', {
-        history: [
-          {
-            id: 'GLW-842190',
-            date: '2026-11-22',
-            status: 'Out for Delivery',
-            trackingStep: 3,
-            total: 152,
-            paymentMethod: 'Apple Pay',
-            address: '14 Pali Hill, Apt 5B, Mumbai 400050',
-            returnRequested: false,
-            items: [
-              { productId: 'p1', name: 'Cellular Dew Botanical Serum', price: 94, qty: 1, image: IMAGES.serum },
-              { productId: 'p2', name: 'Velour Satin Lip & Cheek Duo', price: 58, qty: 1, image: IMAGES.makeup }
-            ]
-          }
-        ],
+      initialState: {
+        history: [],
         lastPlacedOrder: null,
         placing: false
-      }),
+      },
       reducers: {
+        replaceOrders: (state, action) => { state.history = action.payload || []; },
+        setPlacedOrder: (state, action) => { state.lastPlacedOrder = action.payload; state.history.unshift(action.payload); },
         advanceTracking: (state, action) => {
           const ord = state.history.find(o => o.id === action.payload);
           const stages = ['Order Confirmed', 'Atelier Packed', 'In Transit', 'Out for Delivery', 'Delivered'];
-          if (ord && ord.trackingStep < 4) {
+          if (ord && ord.trackingStep < 4 && !ord.returnRequested && ord.status !== 'Cancelled') {
             ord.trackingStep += 1;
             ord.status = stages[ord.trackingStep];
             saveLS('orders', state);
@@ -775,7 +502,8 @@ import Chart from 'chart.js/auto';
           const ord = state.history.find(o => o.id === id);
           if (ord) {
             ord.status = status;
-            if (trackingStep !== undefined) ord.trackingStep = trackingStep;
+            const stage = ['Order Confirmed', 'Atelier Packed', 'In Transit', 'Out for Delivery', 'Delivered'].indexOf(status);
+            if (stage >= 0) ord.trackingStep = trackingStep ?? stage;
             saveLS('orders', state);
           }
         },
@@ -806,46 +534,47 @@ import Chart from 'chart.js/auto';
     const vendorSlice = createSlice({
       name: 'vendor',
       initialState: {
-        storeProfile: {
-          name: 'Lumière Botanica Atelier',
-          owner: 'Camille Laurent',
-          email: 'atelier@lumierebotanica.com',
-          bio: 'Small-batch cold-pressed botanical skincare formulated in Paris.',
-          commissionRate: 15,
-        },
-        vendors: [
-          { id: 'v1', name: 'Lumière Botanica Atelier', category: 'Skincare', status: 'Approved', sales: 48200 },
-          { id: 'v2', name: 'Maison Velours Milano', category: 'Makeup', status: 'Approved', sales: 36900 },
-          { id: 'v3', name: 'Verbena Apothecary', category: 'Organic beauty', status: 'Pending', sales: 0 },
-          { id: 'v4', name: 'Atelier Solaire', category: 'Sunscreen', status: 'Pending', sales: 0 },
-        ],
-        coupons: Object.values(COUPONS_INITIAL),
-        banners: {
+        storeProfile: null,
+        vendors: [],
+        coupons: [],
+        banners: loadLS('banners', {
           announcement: 'WINTER ATELIER EDIT · Complimentary Luxury Mini Serum on orders $120+ · Use code GLOW20 for 20% off',
           heroTitle: 'The Winter Luminosity Ritual',
           heroSubtitle: 'Cold-pressed botanical actives, cashmere-velvet pigments, and barrier-first science crafted for radiant skin.'
-        }
+        })
       },
       reducers: {
         registerVendor: (state, action) => {
-          state.vendors.unshift({ id: 'v_' + Date.now(), status: 'Pending', sales: 0, ...action.payload });
+          state.vendors.unshift({ status: 'Pending', sales: 0, ...action.payload });
+          saveLS('vendors', state.vendors);
         },
         updateStoreProfile: (state, action) => {
-          state.storeProfile = { ...state.storeProfile, ...action.payload };
+          if (action.payload.id) {
+            const vendor = state.vendors.find(item => item.id === action.payload.id);
+            if (vendor) Object.assign(vendor, action.payload.profile);
+            saveLS('vendors', state.vendors);
+          } else {
+            state.storeProfile = { ...state.storeProfile, ...action.payload.profile };
+            saveLS('storeProfile', state.storeProfile);
+          }
         },
         setVendorStatus: (state, action) => {
           const v = state.vendors.find(x => x.id === action.payload.id);
-          if (v) v.status = action.payload.status;
+          if (v) Object.assign(v, { status: action.payload.status, reason: action.payload.reason });
+          saveLS('vendors', state.vendors);
         },
         addCoupon: (state, action) => {
           state.coupons.push({ active: true, ...action.payload });
+          saveLS('coupons', state.coupons);
         },
         toggleCouponActive: (state, action) => {
           const c = state.coupons.find(x => x.code === action.payload);
           if (c) c.active = !c.active;
+          saveLS('coupons', state.coupons);
         },
         updateBanners: (state, action) => {
           state.banners = { ...state.banners, ...action.payload };
+          saveLS('banners', state.banners);
         }
       }
     });
@@ -863,6 +592,165 @@ import Chart from 'chart.js/auto';
         }
       }
     });
+
+    const publiclyListed = product => product.active !== false && (!product.approval || product.approval === 'Approved');
+    const mapApiProduct = resource => {
+      const item = resource?.product || resource;
+      const category = typeof item?.category === 'object' ? item.category : null;
+      const imageResources = Array.isArray(item?.images) ? item.images : [];
+      const images = imageResources.map(image => typeof image === 'string' ? image : image?.url).filter(Boolean);
+      if (!images.length && item?.image) images.push(item.image);
+      const variants = Array.isArray(item?.variants) ? item.variants : [];
+      const options = variants.length ? variants : [item];
+      const sizes = [...new Set(options.map(option => option.variant_size).filter(Boolean))];
+      const shades = [...new Set(options.map(option => option.variant_color).filter(Boolean))].map(name => ({ name, hex: '#D6A6B7' }));
+      const rating = Number(item?.rating_average ?? item?.average_rating ?? item?.rating ?? 0);
+      return {
+        ...item,
+        id: item?.id,
+        slug: item?.slug,
+        name: item?.name || 'Product',
+        brand: item?.brand?.name || item?.vendor?.business_name || item?.vendor?.name || '',
+        category: category?.name || item?.category_name || '',
+        subCategories: category?.children?.map(child => child.name) || [],
+        description: item?.description || '',
+        price: Number(item?.price || 0),
+        originalPrice: Number(item?.compare_at_price || item?.price || 0),
+        stock: Number(item?.stock ?? item?.quantity ?? 0),
+        images: images.length ? images : [],
+        sizes,
+        shades,
+        rating,
+        reviewsCount: Number(item?.reviews_count ?? item?.rating_count ?? item?.reviews?.length ?? 0),
+        reviews: Array.isArray(item?.reviews) ? item.reviews : [],
+        ingredients: Array.isArray(item?.ingredients) ? item.ingredients : [],
+        concerns: Array.isArray(item?.concerns) ? item.concerns : [],
+        skinTypes: Array.isArray(item?.skin_types) ? item.skin_types : [],
+        benefits: Array.isArray(item?.benefits) ? item.benefits : [],
+        usage: item?.usage || '',
+        isNew: Boolean(item?.is_new),
+        active: item?.is_active !== false,
+        approval: item?.approval_status === 'approved' ? 'Approved' : item?.approval_status === 'pending' ? 'Pending' : undefined,
+      };
+    };
+
+    const mapApiCart = response => listData(response?.data?.items ? response.data.items : response?.items).map(row => {
+      const product = mapApiProduct(row.product || row);
+      return {
+        key: String(row.id),
+        cartItemId: row.id,
+        productId: row.product_id ?? product.id,
+        name: product.name,
+        brand: product.brand,
+        price: Number(row.unit_price ?? row.price ?? product.price),
+        image: product.images[0] || '',
+        size: row.variant_label || product.variant_label || '',
+        shade: '',
+        qty: Number(row.quantity || 1),
+      };
+    });
+
+    const mapApiAddress = address => ({
+      ...address,
+      label: address.label || 'Address',
+      street: [address.address_line1, address.address_line2, address.landmark].filter(Boolean).join(', '),
+      city: address.city || '',
+      zip: address.postal_code || '',
+      phone: address.phone || '',
+      isDefault: Boolean(address.is_default),
+    });
+
+    const mapApiOrder = row => {
+      const parts = row.vendor_orders || [];
+      const items = parts.flatMap(part => part.items || []).map(line => ({
+        id: line.id,
+        productId: line.product_id || line.product?.id,
+        vendorId: part.vendor_id,
+        name: line.product?.name || line.name || 'Product',
+        price: Number(line.unit_price ?? line.price ?? 0),
+        qty: Number(line.quantity || 1),
+        image: line.product?.images?.[0]?.url || line.product?.image || '',
+      }));
+      return {
+        ...row,
+        id: row.id,
+        displayId: row.order_number || row.id,
+        date: row.created_at || row.date,
+        status: row.status || parts[0]?.status || 'Pending',
+        total: Number(row.total || row.grand_total || 0),
+        paymentMethod: row.payment_method || '',
+        address: [row.ship_address_line1, row.ship_address_line2, row.ship_city, row.ship_postal_code].filter(Boolean).join(', '),
+        items: items.length ? items : (row.items || []).map(line => ({
+          ...line, productId: line.product_id, price: Number(line.unit_price ?? line.price ?? 0), qty: Number(line.quantity || 1), name: line.product?.name || line.name || 'Product', image: line.product?.images?.[0]?.url || '',
+        })),
+        returnRequested: false,
+      };
+    };
+
+    const addRemoteCartItem = async (product, quantity, dispatch, navigate) => {
+      if (!getToken('website')) {
+        dispatch(notificationSlice.actions.pushToast({ type: 'error', message: 'Sign in to add items to your cart.' }));
+        navigate('/account/login');
+        return;
+      }
+      try {
+        const response = await api('/cart/items', { method: 'POST', panel: 'website', body: { product_id: product.id, quantity } });
+        dispatch(cartSlice.actions.replaceCart(mapApiCart(response)));
+        dispatch(notificationSlice.actions.pushToast({ message: `Added ${product.name} to your bag.` }));
+      } catch (error) {
+        dispatch(notificationSlice.actions.pushToast({ type: 'error', message: error.message }));
+      }
+    };
+
+    const toggleRemoteWishlist = async (productId, isWished, dispatch, navigate) => {
+      if (!getToken('website')) {
+        dispatch(notificationSlice.actions.pushToast({ type: 'error', message: 'Sign in to save wishlist items.' }));
+        navigate('/account/login');
+        return;
+      }
+      try {
+        const response = isWished
+          ? await api(`/wishlist/${productId}`, { method: 'DELETE', panel: 'website' })
+          : await api('/wishlist', { method: 'POST', panel: 'website', body: { product_id: productId } });
+        const ids = await api('/wishlist/ids', { panel: 'website' });
+        dispatch(wishlistSlice.actions.replaceWishlist(listData(ids).map(item => typeof item === 'object' ? item.id : item)));
+      } catch (error) {
+        dispatch(notificationSlice.actions.pushToast({ type: 'error', message: error.message }));
+      }
+    };
+
+    const setRemoteCartQuantity = async (item, quantity, dispatch) => {
+      try {
+        const response = quantity < 1
+          ? await api(`/cart/items/${item.cartItemId}`, { method: 'DELETE', panel: 'website' })
+          : await api(`/cart/items/${item.cartItemId}`, { method: 'PUT', panel: 'website', body: { quantity } });
+        if (response) dispatch(cartSlice.actions.replaceCart(mapApiCart(response)));
+        else dispatch(cartSlice.actions.replaceCart(mapApiCart(await api('/cart', { panel: 'website' }))));
+      } catch (error) {
+        dispatch(notificationSlice.actions.pushToast({ type: 'error', message: error.message }));
+      }
+    };
+
+    const flattenCategories = (tree = []) => tree.flatMap(category => [
+      category?.name,
+      ...flattenCategories(category?.children || category?.subcategories || [])
+    ]).filter(Boolean);
+
+    const fetchAllPages = async path => {
+      const first = await api(path, { auth: false });
+      const entries = listData(first);
+      const lastPage = Number(first?.meta?.last_page || 1);
+      if (lastPage <= 1) return entries;
+      const pages = await Promise.all(Array.from({ length: lastPage - 1 }, (_, index) =>
+        api(`${path}${path.includes('?') ? '&' : '?'}page=${index + 2}`, { auth: false })
+      ));
+      return [...entries, ...pages.flatMap(listData)];
+    };
+
+    const useCatalog = () => {
+      const items = useSelector(s => s.products.items);
+      return useMemo(() => items.filter(publiclyListed), [items]);
+    };
 
     const store = configureStore({
       reducer: {
@@ -925,9 +813,17 @@ import Chart from 'chart.js/auto';
     // 6. ROUTING HOOK (Hash-based Router for Seamless Canvas Navigation)
     // =========================================================================
     const useHashRouter = () => {
-      const [route, setRoute] = useState(() => window.location.hash.slice(1) || '/');
+      const readRoute = () => {
+        const hashRoute = window.location.hash.slice(1);
+        if (hashRoute) return hashRoute;
+        const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
+        const pathname = window.location.pathname;
+        const appPath = pathname.startsWith(`${basePath}/`) ? pathname.slice(basePath.length) : '';
+        return appPath || '/';
+      };
+      const [route, setRoute] = useState(readRoute);
       useEffect(() => {
-        const onHash = () => setRoute(window.location.hash.slice(1) || '/');
+        const onHash = () => setRoute(readRoute());
         window.addEventListener('hashchange', onHash);
         return () => window.removeEventListener('hashchange', onHash);
       }, []);
@@ -970,6 +866,7 @@ import Chart from 'chart.js/auto';
 
     const ProductCard = ({ product, navigate, listMode = false }) => {
       const dispatch = useDispatch();
+      const signedIn = useSelector(s => s.auth.isAuthenticated);
       const wishlist = useSelector(s => s.wishlist);
       const comparison = useSelector(s => s.comparison);
       const [hovered, setHovered] = useState(false);
@@ -982,8 +879,7 @@ import Chart from 'chart.js/auto';
 
       const handleAdd = (e) => {
         e.stopPropagation();
-        dispatch(cartSlice.actions.addToCart({ product }));
-        dispatch(notificationSlice.actions.pushToast({ message: `Added ${product.name} to your bag` }));
+        addRemoteCartItem(product, 1, dispatch, navigate);
       };
 
       const imgSrc = hovered && product.images[1] ? product.images[1] : product.images[0];
@@ -991,7 +887,7 @@ import Chart from 'chart.js/auto';
       if (listMode) {
         return (
           <div
-            onClick={() => navigate(`/product/${product.id}`)}
+            onClick={() => navigate(`/product/${product.slug || product.id}`)}
             className="group bg-white rounded-2xl border border-blush p-4 flex flex-col sm:flex-row gap-5 hover:shadow-soft transition cursor-pointer"
           >
             <div className="relative w-full sm:w-44 h-44 rounded-xl overflow-hidden bg-blush/40 shrink-0">
@@ -1032,7 +928,7 @@ import Chart from 'chart.js/auto';
                     <Icon name="compare" className="w-4 h-4" />
                   </button>
                   <button
-                    onClick={(e) => { e.stopPropagation(); dispatch(wishlistSlice.actions.toggleWishlist(product.id)); }}
+                    onClick={(e) => { e.stopPropagation(); toggleRemoteWishlist(product.id, isWished, dispatch, navigate); }}
                     className={`p-2 rounded-full border transition ${isWished ? 'bg-blush text-plum border-mauve' : 'border-blush hover:border-plum text-ink/70'}`}
                     title="Wishlist"
                   >
@@ -1055,7 +951,7 @@ import Chart from 'chart.js/auto';
         <div
           onMouseEnter={() => setHovered(true)}
           onMouseLeave={() => setHovered(false)}
-          onClick={() => navigate(`/product/${product.id}`)}
+          onClick={() => navigate(`/product/${product.slug || product.id}`)}
           className="group bg-white rounded-2xl border border-blush/90 overflow-hidden hover:shadow-soft transition-all duration-300 cursor-pointer flex flex-col"
         >
           <div className="relative aspect-square bg-blush/30 overflow-hidden">
@@ -1068,8 +964,7 @@ import Chart from 'chart.js/auto';
               <button
                 onClick={(e) => {
                   e.stopPropagation();
-                  dispatch(wishlistSlice.actions.toggleWishlist(product.id));
-                  dispatch(notificationSlice.actions.pushToast({ message: isWished ? 'Removed from Wishlist' : `Saved ${product.name} to Wishlist` }));
+                  toggleRemoteWishlist(product.id, isWished, dispatch, navigate);
                 }}
                 className={`w-8 h-8 rounded-full flex items-center justify-center backdrop-blur-md transition shadow-sm ${isWished ? 'bg-plum text-white' : 'bg-white/90 text-ink hover:text-plum'}`}
                 title="Add to Wishlist"
@@ -1137,15 +1032,15 @@ import Chart from 'chart.js/auto';
     const QuickViewModal = ({ navigate }) => {
       const dispatch = useDispatch();
       const quickId = useSelector(s => s.products.quickViewProductId);
-      const products = useSelector(s => s.products.items);
+      const products = useCatalog();
       const product = products.find(p => p.id === quickId);
       const [shade, setShade] = useState('');
       const [size, setSize] = useState('');
 
       useEffect(() => {
         if (product) {
-          setShade(product.shades[0]?.name || '');
-          setSize(product.sizes[0] || '');
+          setShade(product?.shades[0]?.name || '');
+          setSize(product?.sizes[0] || '');
         }
       }, [product]);
 
@@ -1211,8 +1106,7 @@ import Chart from 'chart.js/auto';
               <div className="mt-6 flex flex-col gap-2.5">
                 <button
                   onClick={() => {
-                    dispatch(cartSlice.actions.addToCart({ product, size, shade, qty: 1 }));
-                    dispatch(notificationSlice.actions.pushToast({ message: `Added ${product.name} to bag` }));
+                    addRemoteCartItem(product, 1, dispatch, navigate);
                     dispatch(productSlice.actions.setQuickViewProduct(null));
                   }}
                   className="w-full py-3 rounded-full bg-plum hover:bg-plum-dark text-white text-sm font-medium transition"
@@ -1222,7 +1116,7 @@ import Chart from 'chart.js/auto';
                 <button
                   onClick={() => {
                     dispatch(productSlice.actions.setQuickViewProduct(null));
-                    navigate(`/product/${product.id}`);
+                    navigate(`/product/${product.slug || product.id}`);
                   }}
                   className="w-full py-2.5 rounded-full border border-plum text-plum hover:bg-blush text-xs font-medium uppercase tracking-wider transition"
                 >
@@ -1243,12 +1137,33 @@ import Chart from 'chart.js/auto';
       const cartItems = useSelector(s => s.cart.items);
       const wishlist = useSelector(s => s.wishlist);
       const comparison = useSelector(s => s.comparison);
-      const products = useSelector(s => s.products.items);
+      const products = useCatalog();
       const announcement = useSelector(s => s.vendor.banners.announcement);
-      const [megaOpen, setMegaOpen] = useState(false);
+      const [openDepartment, setOpenDepartment] = useState(null);
       const [mobileMenu, setMobileMenu] = useState(false);
       const [searchOpen, setSearchOpen] = useState(false);
       const [query, setQuery] = useState('');
+      const shopDepartments = [
+        { label: 'Women', categories: ['Clothing', 'Shoes', 'Bags'] },
+        { label: 'Men', categories: ['Clothing', 'Shoes', 'Accessories'] },
+        { label: 'Kids', categories: ['Girls', 'Boys', 'Baby'] },
+        { label: 'Beauty', categories: ['Skincare', 'Makeup', 'Haircare', 'Fragrance', 'Beauty Tools'] },
+        { label: 'Accessories', categories: ['Jewelry', 'Watches', 'Belts', 'Sunglasses'] },
+      ];
+
+      const openShopCategory = category => {
+        dispatch(filterSlice.actions.resetFilters());
+        if (category) dispatch(filterSlice.actions.setFilter({ key: 'category', value: category }));
+        setOpenDepartment(null);
+        setMobileMenu(false);
+        navigate('/shop');
+      };
+
+      useEffect(() => {
+        setOpenDepartment(null);
+        setMobileMenu(false);
+        setSearchOpen(false);
+      }, [route]);
 
       const cartCount = cartItems.reduce((s, i) => s + i.qty, 0);
       const suggestions = useMemo(() => {
@@ -1265,117 +1180,63 @@ import Chart from 'chart.js/auto';
       return (
         <header className="sticky top-0 z-40 bg-ivory/95 backdrop-blur-md border-b border-blush">
           {/* Announcement Bar */}
-          <div className="bg-plum text-white text-[11px] sm:text-xs py-2 px-4 text-center tracking-wide flex items-center justify-center gap-3">
+          {loadLS('site-settings', { showAnnouncement: true }).showAnnouncement && <div className="bg-plum text-white text-[11px] sm:text-xs py-2 px-4 text-center tracking-wide flex items-center justify-center gap-3">
             <span>{announcement}</span>
-            <button
-              onClick={() => {
-                try { navigator.clipboard.writeText('GLOW20'); } catch (e) {}
-                dispatch(notificationSlice.actions.pushToast({ message: 'Promo code GLOW20 copied!' }));
-              }}
-              className="hidden sm:inline-block underline underline-offset-2 text-blush hover:text-white font-medium"
-            >
-              Copy Code
-            </button>
-          </div>
+          </div>}
 
           {/* Main Nav */}
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <button onClick={() => setMobileMenu(!mobileMenu)} className="lg:hidden p-2 rounded-full hover:bg-blush">
+          <div className="max-w-7xl mx-auto px-2 sm:px-6 h-16 flex items-center justify-between gap-1 sm:gap-4">
+            <div className="flex items-center gap-1 sm:gap-3">
+              <button aria-label="Menu" aria-expanded={mobileMenu} onClick={() => { setMobileMenu(!mobileMenu); setSearchOpen(false); }} className="lg:hidden p-2 rounded-full hover:bg-blush">
                 <Icon name="menu" className="w-5 h-5" />
               </button>
-              <button onClick={() => navigate('/')} className="font-editorial text-2xl sm:text-3xl font-bold tracking-[0.18em] text-plum">
+              <button onClick={() => navigate('/')} className="font-editorial text-xl sm:text-3xl font-bold tracking-[0.12em] sm:tracking-[0.18em] text-plum">
                 GLOWORA
               </button>
             </div>
 
-            <nav className="hidden lg:flex items-center gap-6 text-xs uppercase tracking-[0.14em] font-medium">
-              <div
-                className="relative py-5"
-                onMouseEnter={() => setMegaOpen(true)}
-                onMouseLeave={() => setMegaOpen(false)}
-              >
-                <button
-                  onClick={() => navigate('/shop')}
-                  className={`flex items-center gap-1 hover:text-plum transition ${route === '/shop' ? 'text-plum font-semibold' : ''}`}
-                >
-                  Shop <Icon name="chevronDown" className="w-3.5 h-3.5" />
-                </button>
-                {megaOpen && (
-                  <div className="absolute left-0 top-full w-[720px] bg-white rounded-2xl shadow-2xl border border-blush p-6 grid grid-cols-3 gap-6 z-50 fade-in">
-                    <div>
-                      <div className="text-[11px] font-bold text-plum mb-3">Categories</div>
-                      <div className="grid grid-cols-1 gap-1.5 text-xs normal-case tracking-normal">
-                        {CATEGORIES.slice(0, 7).map(c => (
-                          <button
-                            key={c}
-                            onClick={() => {
-                              dispatch(filterSlice.actions.setFilter({ key: 'category', value: c }));
-                              setMegaOpen(false);
-                              navigate('/shop');
-                            }}
-                            className="text-left py-0.5 hover:text-plum transition"
-                          >
-                            {c}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-[11px] font-bold text-plum mb-3">Curated Edits</div>
-                      <div className="grid grid-cols-1 gap-1.5 text-xs normal-case tracking-normal">
-                        {CATEGORIES.slice(7).map(c => (
-                          <button
-                            key={c}
-                            onClick={() => {
-                              dispatch(filterSlice.actions.setFilter({ key: 'category', value: c }));
-                              setMegaOpen(false);
-                              navigate('/shop');
-                            }}
-                            className="text-left py-0.5 hover:text-plum transition"
-                          >
-                            {c}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                    <div className="bg-blush/50 rounded-xl p-4 flex flex-col justify-between">
-                      <div>
-                        <span className="text-[10px] uppercase tracking-widest text-plum font-semibold">Atelier Edit</span>
-                        <h4 className="font-editorial text-lg font-bold mt-1">Winter Luminosity</h4>
-                        <p className="text-xs text-ink/70 mt-1 normal-case tracking-normal">Discover barrier-first serums and velvet lip icons.</p>
-                      </div>
-                      <button
-                        onClick={() => { setMegaOpen(false); navigate('/features'); }}
-                        className="mt-4 py-2 px-3 rounded-full bg-plum text-white text-[11px] font-medium"
-                      >
-                        Take Beauty Quiz
-                      </button>
-                    </div>
+            <nav className="hidden lg:flex items-center gap-3 xl:gap-5 text-[11px] xl:text-xs uppercase tracking-[0.1em] font-medium">
+              {shopDepartments.map(department => (
+                <div key={department.label} className="relative py-5" onMouseEnter={() => setOpenDepartment(department.label)} onMouseLeave={() => setOpenDepartment(null)}>
+                  <div className="flex items-center gap-0.5">
+                    <button onClick={() => openShopCategory(department.label)} className="hover:text-plum transition">{department.label}</button>
+                    <button aria-label={`Show ${department.label} categories`} aria-expanded={openDepartment === department.label} onClick={() => setOpenDepartment(openDepartment === department.label ? null : department.label)} className="p-1 hover:text-plum">
+                      <Icon name="chevronDown" className="w-3 h-3" />
+                    </button>
                   </div>
-                )}
-              </div>
+                  {openDepartment === department.label && (
+                    <div className="absolute left-0 top-full min-w-44 rounded-xl border border-blush bg-white p-3 shadow-xl z-50 fade-in">
+                      {department.categories.map(category => (
+                        <button key={category} onClick={() => openShopCategory(category)} className="block w-full rounded-lg px-3 py-2 text-left text-xs normal-case tracking-normal hover:bg-blush hover:text-plum">
+                          {category}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))}
               <button onClick={() => navigate('/features')} className={`hover:text-plum transition ${route.startsWith('/features') ? 'text-plum font-semibold' : ''}`}>Beauty Studio</button>
-              <button onClick={() => navigate('/admin')} className={`hover:text-plum transition ${route === '/admin' ? 'text-plum font-semibold' : ''}`}>Admin</button>
-              <button onClick={() => navigate('/vendor')} className={`hover:text-plum transition ${route === '/vendor' ? 'text-plum font-semibold' : ''}`}>Vendor</button>
             </nav>
 
-            <div className="flex items-center gap-2 sm:gap-3">
+            <div className="flex items-center gap-0 sm:gap-3">
               {/* Search trigger */}
               <div className="relative">
-                <button onClick={() => setSearchOpen(!searchOpen)} className="p-2 rounded-full hover:bg-blush transition" title="Search">
+                <button aria-label="Search" aria-expanded={searchOpen} onClick={() => { setSearchOpen(!searchOpen); setMobileMenu(false); }} className="p-2 rounded-full hover:bg-blush transition" title="Search">
                   <Icon name="search" className="w-4 h-4" />
                 </button>
                 {searchOpen && (
-                  <div className="absolute right-0 top-12 w-72 sm:w-80 bg-white rounded-2xl shadow-2xl border border-blush p-3 z-50 fade-in">
+                  <div className="fixed inset-x-3 top-full sm:absolute sm:left-auto sm:right-0 sm:top-12 sm:w-80 bg-white rounded-2xl shadow-2xl border border-blush p-3 z-50 fade-in">
                     <div className="flex items-center gap-2 bg-blush/50 rounded-full px-3 py-1.5">
                       <Icon name="search" className="w-3.5 h-3.5 text-plum" />
                       <input
                         autoFocus
+                        aria-label="Search products"
                         value={query}
                         onChange={e => setQuery(e.target.value)}
                         onKeyDown={e => {
+                          if (e.key === 'Escape') setSearchOpen(false);
                           if (e.key === 'Enter') {
+                            dispatch(filterSlice.actions.resetFilters());
                             dispatch(filterSlice.actions.setFilter({ key: 'search', value: query }));
                             setSearchOpen(false);
                             navigate('/shop');
@@ -1390,7 +1251,7 @@ import Chart from 'chart.js/auto';
                         {suggestions.map(s => (
                           <button
                             key={s.id}
-                            onClick={() => { setSearchOpen(false); setQuery(''); navigate(`/product/${s.id}`); }}
+                            onClick={() => { setSearchOpen(false); setQuery(''); navigate(`/product/${s.slug || s.id}`); }}
                             className="w-full py-2 flex items-center gap-2.5 text-left hover:bg-blush/40 rounded-lg px-1.5 transition"
                           >
                             <img src={s.images[0]} alt={s.name} className="w-9 h-9 rounded-lg object-cover" />
@@ -1425,7 +1286,7 @@ import Chart from 'chart.js/auto';
                 className="relative flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-plum text-white hover:bg-plum-dark text-xs font-medium transition"
               >
                 <Icon name="bag" className="w-3.5 h-3.5" />
-                <span>Bag ({cartCount})</span>
+                <span className="whitespace-nowrap">Bag ({cartCount})</span>
               </button>
             </div>
           </div>
@@ -1433,35 +1294,37 @@ import Chart from 'chart.js/auto';
           {/* Mobile Drawer */}
           {mobileMenu && (
             <div className="lg:hidden bg-white border-t border-blush px-4 py-4 flex flex-col gap-2 text-sm">
-              {[
-                { label: 'Shop All Products', to: '/shop' },
-                { label: 'Beauty Studio (10 Interactive Tools)', to: '/features' },
-                { label: 'Wishlist', to: '/wishlist' },
-                { label: 'Customer Login', to: '/account' },
-                { label: 'Admin Console', to: '/admin' },
-                { label: 'Vendor Portal', to: '/vendor' },
-              ].map(item => (
-                <button
-                  key={item.to}
-                  onClick={() => { setMobileMenu(false); navigate(item.to); }}
-                  className="text-left py-2 px-3 rounded-xl hover:bg-blush font-medium"
-                >
-                  {item.label}
-                </button>
+              {shopDepartments.map(department => (
+                <details key={department.label} className="rounded-xl px-3 py-2 hover:bg-blush">
+                  <summary className="cursor-pointer font-medium">{department.label}</summary>
+                  <div className="mt-2 ml-3 flex flex-col border-l border-blush pl-3">
+                    {department.categories.map(category => (
+                      <button key={category} onClick={() => openShopCategory(category)} className="text-left py-2 text-ink/75 hover:text-plum">{category}</button>
+                    ))}
+                  </div>
+                </details>
               ))}
+              <button onClick={() => { setMobileMenu(false); navigate('/features'); }} className="text-left py-2 px-3 rounded-xl hover:bg-blush font-medium">Beauty Studio</button>
+              <button onClick={() => { setMobileMenu(false); navigate('/wishlist'); }} className="text-left py-2 px-3 rounded-xl hover:bg-blush font-medium">Wishlist</button>
+              <button onClick={() => { setMobileMenu(false); navigate('/account'); }} className="text-left py-2 px-3 rounded-xl hover:bg-blush font-medium">Account</button>
             </div>
           )}
         </header>
       );
     };
 
+    const useCartDiscount = (coupon, subtotal, bundleDiscountPct) => {
+      const coupons = useSelector(s => s.vendor.coupons);
+      const activeCoupon = coupons.find(item => item.code === coupon?.code && item.active && subtotal >= item.minOrder);
+      return Math.max(activeCoupon?.discountPct || 0, bundleDiscountPct);
+    };
+
     const CartDrawer = ({ navigate }) => {
       const dispatch = useDispatch();
       const { items, drawerOpen, appliedCoupon, bundleDiscountPct } = useSelector(s => s.cart);
       const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
-      const couponPct = appliedCoupon ? appliedCoupon.discountPct : 0;
-      const totalDiscountPct = Math.max(couponPct, bundleDiscountPct);
-      const discountAmt = Math.round(subtotal * (totalDiscountPct / 100));
+      const totalDiscountPct = useCartDiscount(appliedCoupon, subtotal, bundleDiscountPct);
+      const discountAmt = Math.round(subtotal * totalDiscountPct) / 100;
       const finalTotal = Math.max(0, subtotal - discountAmt);
 
       if (!drawerOpen) return null;
@@ -1500,14 +1363,14 @@ import Chart from 'chart.js/auto';
                       <div className="text-xs text-ink/60">{item.size}{item.shade ? ` · ${item.shade}` : ''}</div>
                       <div className="flex items-center justify-between mt-2">
                         <div className="flex items-center gap-2 border border-blush rounded-full px-2 py-0.5">
-                          <button onClick={() => dispatch(cartSlice.actions.updateCartQty({ key: item.key, qty: item.qty - 1 }))}><Icon name="minus" className="w-3 h-3" /></button>
+                          <button onClick={() => setRemoteCartQuantity(item, item.qty - 1, dispatch)}><Icon name="minus" className="w-3 h-3" /></button>
                           <span className="text-xs font-medium w-4 text-center">{item.qty}</span>
-                          <button onClick={() => dispatch(cartSlice.actions.updateCartQty({ key: item.key, qty: item.qty + 1 }))}><Icon name="plus" className="w-3 h-3" /></button>
+                          <button onClick={() => setRemoteCartQuantity(item, item.qty + 1, dispatch)}><Icon name="plus" className="w-3 h-3" /></button>
                         </div>
                         <span className="text-sm font-semibold">${item.price * item.qty}</span>
                       </div>
                     </div>
-                    <button onClick={() => dispatch(cartSlice.actions.removeFromCart(item.key))} className="text-ink/40 hover:text-plum self-start">
+                    <button onClick={() => setRemoteCartQuantity(item, 0, dispatch)} className="text-ink/40 hover:text-plum self-start">
                       <Icon name="trash" className="w-4 h-4" />
                     </button>
                   </div>
@@ -1557,8 +1420,9 @@ import Chart from 'chart.js/auto';
     // =========================================================================
     const HomePage = ({ navigate }) => {
       const dispatch = useDispatch();
-      const products = useSelector(s => s.products.items);
+      const products = useCatalog();
       const brands = useSelector(s => s.products.brands);
+      const categories = useSelector(s => s.products.categories);
       const banners = useSelector(s => s.vendor.banners);
       const [newsletterEmail, setNewsletterEmail] = useState('');
 
@@ -1620,8 +1484,7 @@ import Chart from 'chart.js/auto';
                   <img src={IMAGES.hero} alt="GLOWORA Winter Campaign" className="w-full h-full object-cover" />
                   <div className="absolute bottom-4 left-4 right-4 sm:right-auto bg-white/90 backdrop-blur-md rounded-2xl p-4 max-w-xs shadow-lg">
                     <div className="text-[10px] uppercase tracking-widest text-plum font-semibold">Featured Ritual</div>
-                    <div className="font-editorial text-lg font-bold">Cellular Dew + Velour Duo</div>
-                    <button onClick={() => navigate('/product/p1')} className="text-xs text-plum underline mt-1">Explore Serum →</button>
+                    {products[0] ? <><div className="font-editorial text-lg font-bold">{products[0].name}</div><button onClick={() => navigate(`/product/${products[0].slug || products[0].id}`)} className="text-xs text-plum underline mt-1">Explore product →</button></> : <div className="text-sm">Explore the live collection</div>}
                   </div>
                 </div>
               </div>
@@ -1632,7 +1495,7 @@ import Chart from 'chart.js/auto';
           <section className="max-w-7xl mx-auto px-4 sm:px-6 py-14">
             <SectionHeader eyebrow="Curated Departments" title="Shop by Category" actionLabel="View All 13 Categories" onAction={() => navigate('/shop')} />
             <div className="flex gap-2.5 overflow-x-auto no-scrollbar pb-2">
-              {CATEGORIES.map(cat => (
+              {categories.map(cat => (
                 <button
                   key={cat}
                   onClick={() => {
@@ -1682,7 +1545,7 @@ import Chart from 'chart.js/auto';
                 <p className="text-sm text-ink/75 mt-2">Bio-identical ceramides, stabilized Vitamin C, and cold-pressed bakuchiol.</p>
                 <div className="grid grid-cols-2 gap-3 mt-5">
                   {luxurySkincare.slice(0, 2).map(p => (
-                    <div key={p.id} onClick={() => navigate(`/product/${p.id}`)} className="bg-white rounded-2xl p-3 cursor-pointer hover:shadow-soft transition">
+                    <div key={p.id} onClick={() => navigate(`/product/${p.slug || p.id}`)} className="bg-white rounded-2xl p-3 cursor-pointer hover:shadow-soft transition">
                       <img src={p.images[0]} alt={p.name} className="w-full h-28 object-cover rounded-xl" />
                       <div className="text-xs font-semibold mt-2 truncate">{p.name}</div>
                       <div className="text-xs text-plum font-medium">${p.price}</div>
@@ -1705,7 +1568,7 @@ import Chart from 'chart.js/auto';
                 <p className="text-sm text-white/75 mt-2">Serum-infused foundations and cashmere-matte lip &amp; cheek duos.</p>
                 <div className="grid grid-cols-2 gap-3 mt-5">
                   {makeupCols.slice(0, 2).map(p => (
-                    <div key={p.id} onClick={() => navigate(`/product/${p.id}`)} className="bg-white/10 rounded-2xl p-3 cursor-pointer hover:bg-white/15 transition">
+                    <div key={p.id} onClick={() => navigate(`/product/${p.slug || p.id}`)} className="bg-white/10 rounded-2xl p-3 cursor-pointer hover:bg-white/15 transition">
                       <img src={p.images[0]} alt={p.name} className="w-full h-28 object-cover rounded-xl" />
                       <div className="text-xs font-semibold mt-2 truncate">{p.name}</div>
                       <div className="text-xs text-mauve font-medium">${p.price}</div>
@@ -1788,8 +1651,8 @@ import Chart from 'chart.js/auto';
             <div className="rounded-3xl bg-gradient-to-r from-plum to-plum-dark text-white p-8 sm:p-10 mb-12 flex flex-col md:flex-row items-center justify-between gap-6">
               <div>
                 <span className="text-[11px] uppercase tracking-[0.2em] text-blush">Seasonal Atelier Offer</span>
-                <h3 className="font-editorial text-3xl sm:text-4xl font-bold mt-1">20% Off Orders Over $100</h3>
-                <p className="text-sm text-white/80 mt-1">Apply code <strong className="text-blush">GLOW20</strong> at checkout or build a 4-piece bundle.</p>
+                <h3 className="font-editorial text-3xl sm:text-4xl font-bold mt-1">Discover your beauty ritual</h3>
+                <p className="text-sm text-white/80 mt-1">Explore products and offers available from the live marketplace.</p>
               </div>
               <button onClick={() => navigate('/features/bundle')} className="px-7 py-3 rounded-full bg-white text-plum text-xs font-semibold uppercase tracking-widest hover:bg-blush transition shrink-0">
                 Create Gift Bundle
@@ -1851,14 +1714,40 @@ import Chart from 'chart.js/auto';
     // =========================================================================
     // 10. PRODUCT LISTING PAGE (All Filters, Sorting, Grid/List View)
     // =========================================================================
-    const ShopPage = ({ navigate }) => {
+    const ShopPage = ({ navigate, category }) => {
       const dispatch = useDispatch();
-      const products = useSelector(s => s.products.items);
+      const products = useCatalog();
+      const categories = useSelector(s => s.products.categories);
       const brands = useSelector(s => s.products.brands);
       const filters = useSelector(s => s.filters);
+      const [remoteRows, setRemoteRows] = useState(null);
+      const [catalogError, setCatalogError] = useState('');
+      useEffect(() => {
+        if (category) {
+          dispatch(filterSlice.actions.resetFilters());
+          dispatch(filterSlice.actions.setFilter({ key: 'category', value: category }));
+        }
+      }, [category, dispatch]);
+
+      useEffect(() => {
+        const params = new URLSearchParams({ per_page: '50' });
+        if (filters.search.trim()) params.set('search', filters.search.trim());
+        if (filters.category !== 'All') params.set('category', filters.category.toLowerCase().trim().replaceAll(/\s+/g, '-'));
+        if (filters.maxPrice < 250) params.set('max_price', String(filters.maxPrice));
+        if (filters.minRating > 0) params.set('min_rating', String(filters.minRating));
+        if (filters.sortBy === 'price-asc') params.set('sort', 'price_asc');
+        else if (filters.sortBy === 'price-desc') params.set('sort', 'price_desc');
+        else if (filters.sortBy === 'rating') params.set('sort', 'rating');
+        else if (filters.sortBy === 'name') params.set('sort', 'name');
+        const timer = setTimeout(() => {
+          fetchAllPages(`/products?${params}`).then(rows => { setRemoteRows(rows.map(mapApiProduct)); setCatalogError(''); })
+            .catch(error => { setRemoteRows([]); setCatalogError(error.message); });
+        }, 180);
+        return () => clearTimeout(timer);
+      }, [filters.search, filters.category, filters.maxPrice, filters.minRating, filters.sortBy]);
 
       const filtered = useMemo(() => {
-        let list = [...products];
+        let list = [...(remoteRows || products)];
         if (filters.category !== 'All') {
           list = list.filter(p => p.category === filters.category || p.subCategories.includes(filters.category));
         }
@@ -1868,6 +1757,8 @@ import Chart from 'chart.js/auto';
         if (filters.ingredient !== 'All') list = list.filter(p => p.ingredients.includes(filters.ingredient));
         if (filters.minRating > 0) list = list.filter(p => p.rating >= filters.minRating);
         if (filters.discountOnly) list = list.filter(p => p.originalPrice > p.price);
+        if (filters.size !== 'All') list = list.filter(p => p.sizes.includes(filters.size));
+        if (filters.color !== 'All') list = list.filter(p => p.shades.some(shade => shade.name === filters.color));
         list = list.filter(p => p.price <= filters.maxPrice);
         if (filters.search.trim()) {
           const q = filters.search.toLowerCase();
@@ -1879,7 +1770,7 @@ import Chart from 'chart.js/auto';
         else if (filters.sortBy === 'rating') list.sort((a, b) => b.rating - a.rating);
         else if (filters.sortBy === 'discount') list.sort((a, b) => (b.originalPrice - b.price) - (a.originalPrice - a.price));
         return list;
-      }, [products, filters]);
+      }, [products, remoteRows, filters]);
 
       return (
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 fade-in">
@@ -1889,9 +1780,15 @@ import Chart from 'chart.js/auto';
               <h1 className="font-editorial text-4xl font-bold mt-1">
                 {filters.category === 'All' ? 'All Beauty & Cosmetics' : filters.category}
               </h1>
-              <p className="text-xs text-ink/60 mt-1">{filtered.length} luxury formulations available</p>
+              <p className="text-xs text-ink/60 mt-1">{catalogError ? `Catalog unavailable: ${catalogError}` : `${filtered.length} products`}</p>
             </div>
             <div className="flex flex-wrap items-center gap-3">
+              {[['size', products.flatMap(p => p.sizes)], ['color', products.flatMap(p => p.shades.map(shade => shade.name))]].map(([key, options]) => (
+                <select key={key} aria-label={key} value={filters[key]} className={field + ' sm:w-auto'} onChange={e => dispatch(filterSlice.actions.setFilter({ key, value: e.target.value }))}>
+                  <option value="All">All {key}s</option>
+                  {[...new Set(options)].sort().map(option => <option key={option}>{option}</option>)}
+                </select>
+              ))}
               <select
                 value={filters.sortBy}
                 onChange={e => dispatch(filterSlice.actions.setFilter({ key: 'sortBy', value: e.target.value }))}
@@ -1947,7 +1844,7 @@ import Chart from 'chart.js/auto';
                     className="w-full px-3 py-2 rounded-xl bg-blush/40 text-xs focus:outline-none"
                   >
                     <option value="All">All Categories</option>
-                    {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
+                    {categories.map(c => <option key={c} value={c}>{c}</option>)}
                   </select>
                 </div>
 
@@ -2069,9 +1966,11 @@ import Chart from 'chart.js/auto';
     // =========================================================================
     const ProductDetailPage = ({ productId, navigate }) => {
       const dispatch = useDispatch();
-      const products = useSelector(s => s.products.items);
+      const products = useCatalog();
       const wishlist = useSelector(s => s.wishlist);
-      const product = products.find(p => p.id === productId) || products[0];
+      const [product, setProduct] = useState(null);
+      const [related, setRelated] = useState([]);
+      const [detailError, setDetailError] = useState('');
 
       const [activeImg, setActiveImg] = useState(0);
       const [shade, setShade] = useState('');
@@ -2081,18 +1980,37 @@ import Chart from 'chart.js/auto';
       const [revForm, setRevForm] = useState({ user: '', rating: 5, title: '', comment: '' });
 
       useEffect(() => {
+        let active = true;
+        api(`/products/${encodeURIComponent(productId)}`, { auth: false }).then(response => {
+          if (active) { setProduct(mapApiProduct(unwrap(response))); setDetailError(''); }
+        }).catch(error => { if (active) setDetailError(error.message); });
+        return () => { active = false; };
+      }, [productId]);
+
+      useEffect(() => {
+        let active = true;
+        api(`/products/${encodeURIComponent(productId)}/recommendations?limit=4`, { auth: false })
+          .then(response => { if (active) setRelated(listData(response).map(mapApiProduct)); })
+          .catch(() => { if (active) setRelated([]); });
+        return () => { active = false; };
+      }, [productId]);
+
+      useEffect(() => {
+        if (product && getToken('website')) api('/recently-viewed', { method: 'POST', panel: 'website', body: { product_id: product.id } }).catch(() => {});
+      }, [product]);
+
+      useEffect(() => {
         setActiveImg(0);
-        setShade(product.shades[0]?.name || '');
-        setSize(product.sizes[0] || '');
+        setShade(product?.shades[0]?.name || '');
+        setSize(product?.sizes[0] || '');
         setQty(1);
       }, [product]);
 
+      if (!product) return <div className="max-w-xl mx-auto p-8"><section className={panel}><h1 className="font-editorial text-3xl">{detailError ? 'Product unavailable' : 'Loading product…'}</h1>{detailError && <p role="alert">{detailError}</p>}<button className={primary} onClick={() => navigate('/shop')}>Browse the collection</button></section></div>;
       const isWished = wishlist.includes(product.id);
-      const related = products.filter(p => p.id !== product.id && (p.category === product.category || p.brand === product.brand)).slice(0, 3);
 
       const handleBuyNow = () => {
-        dispatch(cartSlice.actions.addToCart({ product, size, shade, qty }));
-        navigate('/checkout');
+        addRemoteCartItem(product, qty, dispatch, navigate).then(() => navigate('/checkout'));
       };
 
       return (
@@ -2186,8 +2104,7 @@ import Chart from 'chart.js/auto';
               <div className="flex flex-wrap gap-3 pt-2">
                 <button
                   onClick={() => {
-                    dispatch(cartSlice.actions.addToCart({ product, size, shade, qty }));
-                    dispatch(notificationSlice.actions.pushToast({ message: `Added ${qty}× ${product.name} to bag` }));
+                    addRemoteCartItem(product, qty, dispatch, navigate);
                   }}
                   className="flex-1 min-w-[160px] py-3.5 rounded-full bg-plum hover:bg-plum-dark text-white text-xs font-semibold uppercase tracking-widest transition"
                 >
@@ -2200,7 +2117,8 @@ import Chart from 'chart.js/auto';
                   Buy Now
                 </button>
                 <button
-                  onClick={() => dispatch(wishlistSlice.actions.toggleWishlist(product.id))}
+                  aria-label={isWished ? 'Remove from wishlist' : 'Add to wishlist'} aria-pressed={isWished}
+                  onClick={() => toggleRemoteWishlist(product.id, isWished, dispatch, navigate)}
                   className={`p-3.5 rounded-full border transition ${isWished ? 'bg-blush border-plum text-plum' : 'border-blush hover:border-plum'}`}
                 >
                   <Icon name="heart" className="w-4 h-4" filled={isWished} />
@@ -2265,10 +2183,11 @@ import Chart from 'chart.js/auto';
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                if (!revForm.user.trim() || !revForm.comment.trim()) return;
-                dispatch(productSlice.actions.addReview({ productId: product.id, review: revForm }));
-                dispatch(notificationSlice.actions.pushToast({ message: 'Thank you! Your review has been published.' }));
-                setRevForm({ user: '', rating: 5, title: '', comment: '' });
+                if (!getToken('website')) { navigate('/account/login'); return; }
+                api('/reviews', { method: 'POST', panel: 'website', body: { product_id: product.id, rating: Number(revForm.rating), title: revForm.title, comment: revForm.comment } })
+                  .then(() => api(`/products/${encodeURIComponent(product.slug || productId)}/reviews`, { auth: false }))
+                  .then(response => { setProduct(current => ({ ...current, reviews: listData(response) })); setRevForm({ user: '', rating: 5, title: '', comment: '' }); dispatch(notificationSlice.actions.pushToast({ message: 'Review submitted.' })); })
+                  .catch(error => dispatch(notificationSlice.actions.pushToast({ type: 'error', message: error.message })));
               }}
               className="lg:col-span-5 bg-blush/40 rounded-3xl p-6 space-y-3 h-fit"
             >
@@ -2303,7 +2222,7 @@ import Chart from 'chart.js/auto';
     // =========================================================================
     const BeautyStudioPage = ({ subTab, navigate }) => {
       const dispatch = useDispatch();
-      const products = useSelector(s => s.products.items);
+      const products = useCatalog();
       const quiz = useSelector(s => s.beautyQuiz);
       const routine = useSelector(s => s.routine);
       const compareIds = useSelector(s => s.comparison);
@@ -2317,7 +2236,7 @@ import Chart from 'chart.js/auto';
       const [depth, setDepth] = useState('Medium');
 
       // Bundle Builder state
-      const [bundleIds, setBundleIds] = useState(['p1', 'p2', 'p7']);
+      const [bundleIds, setBundleIds] = useState([]);
 
       // Gift Finder state
       const [giftRecipient, setGiftRecipient] = useState('Skincare Devotee');
@@ -2348,7 +2267,7 @@ import Chart from 'chart.js/auto';
           p.concerns.includes(quiz.answers.concern) ||
           p.skinTypes.includes(quiz.answers.skinType)
         ).slice(0, 4).map(p => p.id);
-        dispatch(beautyQuizSlice.actions.completeQuiz(matches.length ? matches : ['p1', 'p4', 'p7']));
+        dispatch(beautyQuizSlice.actions.completeQuiz(matches));
         dispatch(notificationSlice.actions.pushToast({ message: 'Your personalised GLOWORA ritual is ready!' }));
       };
 
@@ -2723,33 +2642,8 @@ import Chart from 'chart.js/auto';
             </div>
           )}
 
-          {/* 9. BEFORE & AFTER GALLERY */}
-          {activeTab === 'gallery' && (
-            <div className="grid md:grid-cols-2 gap-6">
-              {BEFORE_AFTER_CASES.map(c => (
-                <div key={c.id} className="bg-white rounded-3xl border border-blush p-6 space-y-4">
-                  <div className="relative rounded-2xl overflow-hidden aspect-[4/3]">
-                    <img src={c.image} alt={c.name} className="w-full h-full object-cover" />
-                    <div
-                      className="absolute inset-0 bg-ink/20 backdrop-grayscale"
-                      style={{ clipPath: `inset(0 ${100 - sliderPos}% 0 0)` }}
-                    />
-                    <div className="absolute top-3 left-3 bg-ink/80 text-white text-[10px] px-2.5 py-1 rounded-full">{c.beforeLabel}</div>
-                    <div className="absolute top-3 right-3 bg-plum text-white text-[10px] px-2.5 py-1 rounded-full">{c.afterLabel}</div>
-                  </div>
-                  <input type="range" min="10" max="90" value={sliderPos} onChange={e => setSliderPos(Number(e.target.value))} className="w-full accent-plum" />
-                  <div>
-                    <div className="flex justify-between text-xs text-plum font-semibold">
-                      <span>{c.name} · {c.concern}</span>
-                      <span>{c.duration}</span>
-                    </div>
-                    <p className="text-sm italic text-ink/80 mt-1">“{c.quote}”</p>
-                    <div className="text-xs text-ink/60 mt-1">Routine: {c.routine}</div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
+          {/* The supplied API has no customer story/gallery content endpoint. */}
+          {activeTab === 'gallery' && <section className={panel}><h2 className="font-editorial text-2xl font-bold">Gallery unavailable</h2><p>Before and after stories are not available from the marketplace API.</p></section>}
 
           {/* 10. PERSONALISED RECOMMENDATIONS */}
           {activeTab === 'foryou' && (
@@ -2774,27 +2668,22 @@ import Chart from 'chart.js/auto';
     const CartPage = ({ navigate }) => {
       const dispatch = useDispatch();
       const { items, appliedCoupon, bundleDiscountPct } = useSelector(s => s.cart);
-      const coupons = useSelector(s => s.vendor.coupons);
       const [code, setCode] = useState('');
 
       const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
-      const pct = Math.max(appliedCoupon ? appliedCoupon.discountPct : 0, bundleDiscountPct);
-      const savings = Math.round(subtotal * (pct / 100));
+      const pct = useCartDiscount(appliedCoupon, subtotal, bundleDiscountPct);
+      const savings = Math.round(subtotal * pct) / 100;
       const total = Math.max(0, subtotal - savings);
 
       const handleApplyCoupon = (e) => {
         e.preventDefault();
-        const found = coupons.find(c => c.code.toUpperCase() === code.trim().toUpperCase() && c.active);
-        if (!found) {
-          dispatch(notificationSlice.actions.pushToast({ message: 'Invalid or inactive promo code' }));
+        const normalized = code.trim().toUpperCase();
+        if (!normalized) {
+          dispatch(notificationSlice.actions.pushToast({ type: 'error', message: 'Enter a coupon code.' }));
           return;
         }
-        if (subtotal < found.minOrder) {
-          dispatch(notificationSlice.actions.pushToast({ message: `Minimum order $${found.minOrder} required for ${found.code}` }));
-          return;
-        }
-        dispatch(cartSlice.actions.applyCoupon(found));
-        dispatch(notificationSlice.actions.pushToast({ message: `Applied ${found.code} (${found.discountPct}% off)` }));
+        dispatch(cartSlice.actions.applyCoupon({ code: normalized }));
+        dispatch(notificationSlice.actions.pushToast({ message: 'Coupon will be validated in the server checkout preview.' }));
       };
 
       return (
@@ -2817,12 +2706,12 @@ import Chart from 'chart.js/auto';
                       <div className="text-xs text-ink/60">{item.size}{item.shade ? ` · ${item.shade}` : ''}</div>
                     </div>
                     <div className="flex items-center gap-2 border border-blush rounded-full px-3 py-1">
-                      <button onClick={() => dispatch(cartSlice.actions.updateCartQty({ key: item.key, qty: item.qty - 1 }))}><Icon name="minus" className="w-3.5 h-3.5" /></button>
+                          <button onClick={() => setRemoteCartQuantity(item, item.qty - 1, dispatch)}><Icon name="minus" className="w-3.5 h-3.5" /></button>
                       <span className="text-sm w-5 text-center">{item.qty}</span>
-                      <button onClick={() => dispatch(cartSlice.actions.updateCartQty({ key: item.key, qty: item.qty + 1 }))}><Icon name="plus" className="w-3.5 h-3.5" /></button>
+                          <button onClick={() => setRemoteCartQuantity(item, item.qty + 1, dispatch)}><Icon name="plus" className="w-3.5 h-3.5" /></button>
                     </div>
                     <div className="font-bold w-16 text-right">${item.price * item.qty}</div>
-                    <button onClick={() => dispatch(cartSlice.actions.removeFromCart(item.key))} className="text-ink/40 hover:text-plum"><Icon name="trash" className="w-4 h-4" /></button>
+                    <button onClick={() => setRemoteCartQuantity(item, 0, dispatch)} className="text-ink/40 hover:text-plum"><Icon name="trash" className="w-4 h-4" /></button>
                   </div>
                 ))}
               </div>
@@ -2851,38 +2740,58 @@ import Chart from 'chart.js/auto';
     const CheckoutPage = ({ navigate }) => {
       const dispatch = useDispatch();
       const { items, appliedCoupon, bundleDiscountPct } = useSelector(s => s.cart);
-      const addresses = useSelector(s => s.auth.addresses);
-      const placing = useSelector(s => s.orders.placing);
-
-      const [selectedAddr, setSelectedAddr] = useState(addresses[0]?.street + ', ' + addresses[0]?.city || '');
-      const [paymentMethod, setPaymentMethod] = useState('Credit / Debit Card');
-      const [cardLast4, setCardLast4] = useState('4242');
-
-      const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
-      const pct = Math.max(appliedCoupon ? appliedCoupon.discountPct : 0, bundleDiscountPct);
-      const total = Math.max(0, subtotal - Math.round(subtotal * (pct / 100)));
+      const addresses = useSelector(s => s.auth.isAuthenticated ? s.auth.addresses : []);
+      const defaultAddress = addresses.find(address => address.isDefault) || addresses[0];
+      const [selectedAddressId, setSelectedAddressId] = useState(defaultAddress?.id || '');
+      const [reviewing, setReviewing] = useState(false);
+      const [quote, setQuote] = useState(null);
+      const [busy, setBusy] = useState(false);
+      const [checkoutError, setCheckoutError] = useState('');
+      const quoteData = unwrap(quote) || {};
+      const total = Number(quoteData.total ?? quoteData.grand_total ?? quoteData.summary?.total ?? quoteData.summary?.grand_total ?? 0);
 
       const handleCheckout = async (e) => {
         e.preventDefault();
-        if (!selectedAddr.trim() || items.length === 0) return;
-        await dispatch(placeOrderAsync({ items, total, paymentMethod: `${paymentMethod} (••${cardLast4})`, address: selectedAddr }));
-        dispatch(cartSlice.actions.clearCart());
-        dispatch(notificationSlice.actions.pushToast({ message: 'Order confirmed! Thank you for shopping GLOWORA.' }));
-        navigate('/order-success');
+        if (!selectedAddressId || items.length === 0 || busy) return;
+        if (!getToken('website')) { navigate('/account/login'); return; }
+        setBusy(true); setCheckoutError('');
+        try {
+          if (!reviewing) {
+            const params = new URLSearchParams({ address_id: String(selectedAddressId) });
+            if (appliedCoupon?.code) params.set('coupon_code', appliedCoupon.code);
+            const nextQuote = await api(`/checkout?${params}`, { panel: 'website' });
+            setQuote(nextQuote);
+            setReviewing(true);
+            return;
+          }
+          const response = await api('/orders', { method: 'POST', panel: 'website', body: {
+            address_id: Number(selectedAddressId), payment_method: 'cod', coupon_code: appliedCoupon?.code || undefined,
+          } });
+          const order = mapApiOrder(unwrap(response));
+          dispatch(orderSlice.actions.setPlacedOrder(order));
+          await api('/cart', { method: 'DELETE', panel: 'website' });
+          dispatch(cartSlice.actions.replaceCart([]));
+          navigate('/order-success');
+        } catch (error) {
+          setCheckoutError(error.message);
+          setReviewing(false);
+        } finally { setBusy(false); }
       };
 
+      if (!items.length) return <div className="max-w-xl mx-auto p-8"><section className={panel}><h1 className="font-editorial text-3xl">Your bag is empty</h1><button className={primary} onClick={() => navigate('/shop')}>Browse products</button></section></div>;
+      if (!addresses.length) return <div className="max-w-xl mx-auto p-8"><section className={panel}><h1 className="font-editorial text-3xl">Add a delivery address</h1><p>Checkout requires an address saved to your account.</p><button className={primary} onClick={() => navigate('/account/addresses')}>Manage addresses</button></section></div>;
       return (
         <div className="max-w-4xl mx-auto px-4 sm:px-6 py-10 fade-in">
           <h1 className="font-editorial text-4xl font-bold mb-8">Atelier Checkout</h1>
           <form onSubmit={handleCheckout} className="grid md:grid-cols-12 gap-8">
-            <div className="md:col-span-7 space-y-6">
+            <fieldset disabled={reviewing || busy} className="md:col-span-7 min-w-0 space-y-6">
               <div className="bg-white rounded-3xl border border-blush p-6 space-y-3">
                 <h2 className="font-editorial text-2xl font-bold">1. Delivery Address</h2>
                 {addresses.map(a => {
                   const full = `${a.street}, ${a.city} ${a.zip}`;
                   return (
                     <label key={a.id} className="flex items-start gap-3 p-3 rounded-2xl border border-blush cursor-pointer hover:bg-blush/30">
-                      <input type="radio" name="addr" checked={selectedAddr === full} onChange={() => setSelectedAddr(full)} className="mt-1 accent-plum" />
+                      <input type="radio" name="addr" checked={String(selectedAddressId) === String(a.id)} onChange={() => { setSelectedAddressId(a.id); setQuote(null); setReviewing(false); }} className="mt-1 accent-plum" />
                       <div className="text-xs">
                         <div className="font-semibold">{a.label}</div>
                         <div className="text-ink/70">{full} · {a.phone}</div>
@@ -2890,22 +2799,16 @@ import Chart from 'chart.js/auto';
                     </label>
                   );
                 })}
-                <input value={selectedAddr} onChange={e => setSelectedAddr(e.target.value)} placeholder="Or enter custom shipping address" className="w-full px-4 py-2.5 rounded-xl bg-blush/40 text-xs" required />
               </div>
 
               <div className="bg-white rounded-3xl border border-blush p-6 space-y-3">
-                <h2 className="font-editorial text-2xl font-bold">2. Mock Payment Method</h2>
-                {['Credit / Debit Card', 'UPI Instant Pay', 'Apple Pay', 'Cash on Delivery'].map(m => (
-                  <label key={m} className="flex items-center gap-3 p-3 rounded-2xl border border-blush cursor-pointer text-xs font-medium">
-                    <input type="radio" name="pay" checked={paymentMethod === m} onChange={() => setPaymentMethod(m)} className="accent-plum" />
-                    <span>{m}</span>
-                  </label>
-                ))}
+                <h2 className="font-editorial text-2xl font-bold">2. Payment</h2>
+                <p className="text-sm">Cash on delivery. Online payment is not available in the supplied API.</p>
               </div>
-            </div>
+            </fieldset>
 
             <div className="md:col-span-5 bg-white rounded-3xl border border-blush p-6 h-fit space-y-4">
-              <h2 className="font-editorial text-2xl font-bold">Bag Review ({items.length})</h2>
+              <h2 className="font-editorial text-2xl font-bold">{reviewing ? 'Review your order' : 'Order summary'} ({items.length})</h2>
               <div className="space-y-2 text-xs max-h-48 overflow-y-auto">
                 {items.map(i => (
                   <div key={i.key} className="flex justify-between">
@@ -2916,14 +2819,20 @@ import Chart from 'chart.js/auto';
               </div>
               <div className="flex justify-between text-lg font-bold pt-3 border-t border-blush">
                 <span>Total Due</span>
-                <span className="text-plum">${total}</span>
+                <span className="text-plum">{quote ? `$${total.toFixed(2)}` : 'Preview required'}</span>
               </div>
+              {quote && <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-words text-xs text-ink/70">{JSON.stringify(quoteData.summary || {}, null, 2)}</pre>}
+              {checkoutError && <p role="alert" className="text-sm text-red-700">{checkoutError}</p>}
+              {reviewing && <div className="text-sm space-y-2 break-words">
+                <p>Selected saved address · Cash on delivery</p>
+                <button type="button" className={secondary} disabled={busy} onClick={() => setReviewing(false)}>Edit checkout</button>
+              </div>}
               <button
                 type="submit"
-                disabled={placing || items.length === 0}
+                disabled={busy || items.length === 0}
                 className="w-full py-3.5 rounded-full bg-plum hover:bg-plum-dark text-white text-xs font-semibold uppercase tracking-widest transition"
               >
-                {placing ? 'Processing...' : `Place Order · $${total}`}
+                {busy ? 'Contacting API…' : reviewing ? 'Place COD order' : 'Preview order'}
               </button>
             </div>
           </form>
@@ -2932,7 +2841,8 @@ import Chart from 'chart.js/auto';
     };
 
     const OrderSuccessPage = ({ navigate }) => {
-      const lastOrder = useSelector(s => s.orders.lastPlacedOrder) || useSelector(s => s.orders.history[0]);
+      const lastOrder = useSelector(s => s.orders.lastPlacedOrder);
+      if (!lastOrder) return <div className="max-w-xl mx-auto p-8"><section className={panel}><h1 className="font-editorial text-3xl">No recent checkout</h1><button className={primary} onClick={() => navigate('/account')}>My account</button></section></div>;
       return (
         <div className="max-w-2xl mx-auto px-4 py-16 text-center fade-in">
           <div className="w-16 h-16 mx-auto rounded-full bg-blush text-plum flex items-center justify-center mb-4">
@@ -2944,209 +2854,185 @@ import Chart from 'chart.js/auto';
             <div className="mt-6 bg-white rounded-3xl border border-blush p-6 text-left text-sm space-y-2">
               <div className="flex justify-between"><span className="text-ink/60">Order Reference</span><strong>{lastOrder.id}</strong></div>
               <div className="flex justify-between"><span className="text-ink/60">Payment</span><span>{lastOrder.paymentMethod}</span></div>
-              <div className="flex justify-between"><span className="text-ink/60">Total Paid</span><strong className="text-plum">${lastOrder.total}</strong></div>
+              <div className="flex justify-between"><span className="text-ink/60">Order Total</span><strong className="text-plum">${lastOrder.total}</strong></div>
               <div className="flex justify-between"><span className="text-ink/60">Destination</span><span className="text-right">{lastOrder.address}</span></div>
             </div>
           )}
           <div className="flex justify-center gap-3 mt-6">
-            <button onClick={() => navigate('/account')} className="px-6 py-3 rounded-full bg-plum text-white text-xs font-semibold uppercase tracking-wider">Track Order</button>
+            <button onClick={() => navigate('/account/orders/' + lastOrder.id)} className="px-6 py-3 rounded-full bg-plum text-white text-xs font-semibold uppercase tracking-wider">Track Order</button>
             <button onClick={() => navigate('/shop')} className="px-6 py-3 rounded-full border border-plum text-plum text-xs font-semibold uppercase tracking-wider">Continue Shopping</button>
           </div>
         </div>
       );
     };
 
-    const AccountPage = ({ navigate }) => {
+    const trackingLabels = ['Order Confirmed', 'Atelier Packed', 'In Transit', 'Out for Delivery', 'Delivered'];
+    const orderStatuses = [...trackingLabels, 'Cancelled', 'Return Requested', 'Refund Pending', 'Refunded'];
+
+    const OrderDetails = ({ order }) => (
+      <div className="space-y-2 text-sm break-words">
+        <p>Delivery: {order.address} · {order.shipping || 'Standard'}</p>
+        <p>Payment method: {order.paymentMethod}</p>
+        <ul>{order.items.map((item, index) => <li key={item.key || index}>{item.qty} × {item.name} · ${(item.qty * item.price).toFixed(2)}</li>)}</ul>
+        {order.returnReason && <p>Request reason: {order.returnReason}</p>}
+      </div>
+    );
+
+    const OrderManager = ({ orders }) => {
       const dispatch = useDispatch();
-      const { isAuthenticated, user, addresses } = useSelector(s => s.auth);
-      const orders = useSelector(s => s.orders.history);
-      const [tab, setTab] = useState('orders');
-      const [authMode, setAuthMode] = useState('login');
-      const [authForm, setAuthForm] = useState({ name: '', email: '', password: '' });
-      const [newAddr, setNewAddr] = useState({ label: '', street: '', city: '', zip: '', phone: '' });
-      const [returnReason, setReturnReason] = useState('Shade exchange');
+      const [status, setStatus] = useState('All orders');
+      const shown = orders.filter(order => status === 'All orders' || order.status === status);
+      return <section className="space-y-4">
+        <Field label="Filter orders"><select className={field + ' max-w-xs'} value={status} onChange={e => setStatus(e.target.value)}>
+          {['All orders', ...orderStatuses].map(option => <option key={option}>{option}</option>)}
+        </select></Field>
+        {!shown.length && <p className={panel}>No orders match this status.</p>}
+        {shown.map(order => <article className={panel} key={order.id}>
+          <details>
+            <summary className="cursor-pointer font-semibold">{order.id} · {order.status} · ${order.total}</summary>
+            <OrderDetails order={order} />
+          </details>
+          <Field label={'Status for ' + order.id}><select className={field + ' max-w-xs'} value={order.status} onChange={e => dispatch(orderSlice.actions.updateOrderStatus({ id: order.id, status: e.target.value }))}>
+            {orderStatuses.map(option => <option key={option}>{option}</option>)}
+          </select></Field>
+        </article>)}
+      </section>;
+    };
 
-      if (!isAuthenticated) {
-        return (
-          <div className="max-w-md mx-auto px-4 py-14 fade-in">
-            <div className="bg-white rounded-3xl border border-blush p-8 space-y-5">
-              <div className="flex gap-4 border-b border-blush pb-3 text-sm font-semibold">
-                <button onClick={() => setAuthMode('login')} className={authMode === 'login' ? 'text-plum' : 'text-ink/40'}>Sign In</button>
-                <button onClick={() => setAuthMode('register')} className={authMode === 'register' ? 'text-plum' : 'text-ink/40'}>Create Account</button>
-              </div>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  if (authMode === 'login') dispatch(authSlice.actions.loginSuccess({ email: authForm.email || 'aria@glowora.com' }));
-                  else dispatch(authSlice.actions.registerUser({ name: authForm.name, email: authForm.email }));
-                  dispatch(notificationSlice.actions.pushToast({ message: 'Welcome to GLOWORA Atelier Privé' }));
-                }}
-                className="space-y-3"
-              >
-                {authMode === 'register' && (
-                  <input value={authForm.name} onChange={e => setAuthForm({ ...authForm, name: e.target.value })} placeholder="Full Name" className="w-full px-4 py-2.5 rounded-xl bg-blush/40 text-xs" required />
-                )}
-                <input type="email" value={authForm.email} onChange={e => setAuthForm({ ...authForm, email: e.target.value })} placeholder="Email" className="w-full px-4 py-2.5 rounded-xl bg-blush/40 text-xs" required />
-                <input type="password" value={authForm.password} onChange={e => setAuthForm({ ...authForm, password: e.target.value })} placeholder="Password" className="w-full px-4 py-2.5 rounded-xl bg-blush/40 text-xs" required />
-                <button type="submit" className="w-full py-3 rounded-full bg-plum text-white text-xs font-semibold uppercase tracking-widest">
-                  {authMode === 'login' ? 'Sign In' : 'Join Atelier Privé'}
-                </button>
-              </form>
-            </div>
+    const AccountPage = ({ navigate, route }) => {
+      const dispatch = useDispatch();
+      const { user, addresses } = useSelector(s => s.auth);
+      const history = useSelector(s => s.orders.history);
+      const orders = history.filter(order => order.customerEmail === user.email || (!order.customerEmail && user.email === 'aria.kapoor@glowora.com'));
+      const [, , section = 'orders', orderId] = route.split('/');
+      const order = orders.find(item => item.id === orderId);
+      const [address, setAddress] = useState(null);
+      const [message, setMessage] = useState('');
+      const [error, setError] = useState('');
+      const go = page => navigate('/account/' + page);
+
+      return <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 fade-in">
+        <div className="bg-blush/60 rounded-3xl p-6 sm:p-8 flex flex-wrap justify-between gap-4 mb-8">
+          <div className="min-w-0 break-words">
+            <span className="text-xs text-plum font-semibold">{user.tier} · {user.points} pts</span>
+            <h1 className="font-editorial text-4xl font-bold">Welcome, {user.name}</h1>
+            <p className="text-sm">{user.email}</p>
           </div>
-        );
-      }
-
-      const trackingLabels = ['Confirmed', 'Packed', 'Shipped', 'Out for Delivery', 'Delivered'];
-
-      return (
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 fade-in">
-          <div className="bg-blush/60 rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
-            <div>
-              <span className="text-[11px] uppercase tracking-[0.2em] text-plum font-semibold">{user.tier} · {user.points} pts</span>
-              <h1 className="font-editorial text-4xl font-bold mt-1">Welcome, {user.name}</h1>
-              <p className="text-xs text-ink/70">{user.email} · Skin Profile: {user.skinType}</p>
-            </div>
-            <button onClick={() => dispatch(authSlice.actions.logout())} className="px-5 py-2 rounded-full border border-plum text-plum text-xs font-medium self-start">Sign Out</button>
-          </div>
-
-          <div className="flex gap-2 mb-6">
-            {['orders', 'profile', 'addresses', 'returns'].map(t => (
-              <button key={t} onClick={() => setTab(t)} className={`px-5 py-2 rounded-full text-xs font-medium capitalize ${tab === t ? 'bg-plum text-white' : 'bg-white border border-blush'}`}>
-                {t}
-              </button>
-            ))}
-          </div>
-
-          {tab === 'orders' && (
-            <div className="space-y-4">
-              {orders.map(o => (
-                <div key={o.id} className="bg-white rounded-3xl border border-blush p-6 space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <span className="font-bold text-sm">{o.id}</span>
-                      <span className="text-xs text-ink/60 ml-3">{o.date}</span>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <span className="px-3 py-1 rounded-full bg-blush text-plum text-xs font-semibold">{o.status}</span>
-                      <span className="font-bold">${o.total}</span>
-                    </div>
-                  </div>
-                  {/* Interactive Order Tracking Simulation */}
-                  <div className="grid grid-cols-5 gap-2 pt-2">
-                    {trackingLabels.map((lbl, idx) => (
-                      <div key={lbl} className="text-center">
-                        <div className={`h-1.5 rounded-full mb-1.5 ${idx <= o.trackingStep ? 'bg-plum' : 'bg-blush'}`} />
-                        <span className={`text-[10px] ${idx <= o.trackingStep ? 'text-plum font-semibold' : 'text-ink/40'}`}>{lbl}</span>
-                      </div>
-                    ))}
-                  </div>
-                  <div className="flex justify-between items-center pt-2 border-t border-blush text-xs">
-                    <span className="text-ink/60">{o.items.map(i => `${i.qty}× ${i.name}`).join(', ')}</span>
-                    {o.trackingStep < 4 && !o.returnRequested && (
-                      <button
-                        onClick={() => dispatch(orderSlice.actions.advanceTracking(o.id))}
-                        className="text-plum font-semibold underline flex items-center gap-1"
-                      >
-                        <Icon name="truck" className="w-3.5 h-3.5" /> Simulate Next Delivery Step
-                      </button>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {tab === 'profile' && (
-            <div className="bg-white rounded-3xl border border-blush p-6 max-w-lg space-y-4">
-              <h2 className="font-editorial text-2xl font-bold">Profile &amp; Preferences</h2>
-              <input value={user.name} onChange={e => dispatch(authSlice.actions.updateProfile({ name: e.target.value }))} className="w-full px-4 py-2.5 rounded-xl bg-blush/40 text-sm" />
-              <select value={user.skinType} onChange={e => dispatch(authSlice.actions.updateProfile({ skinType: e.target.value }))} className="w-full px-4 py-2.5 rounded-xl bg-blush/40 text-sm">
-                {SKIN_TYPES.map(t => <option key={t}>{t}</option>)}
-              </select>
-              <label className="flex items-center gap-2 text-xs cursor-pointer">
-                <input type="checkbox" checked={user.newsletter} onChange={() => dispatch(authSlice.actions.toggleNewsletter())} className="accent-plum" />
-                <span>Subscribed to Atelier Privé Newsletter</span>
-              </label>
-            </div>
-          )}
-
-          {tab === 'addresses' && (
-            <div className="grid md:grid-cols-2 gap-6">
-              <div className="space-y-3">
-                {addresses.map(a => (
-                  <div key={a.id} className="bg-white rounded-2xl border border-blush p-4 flex justify-between items-start">
-                    <div className="text-xs">
-                      <div className="font-bold text-sm">{a.label}</div>
-                      <div className="text-ink/70 mt-0.5">{a.street}, {a.city} {a.zip}</div>
-                      <div className="text-ink/60">{a.phone}</div>
-                    </div>
-                    <button onClick={() => dispatch(authSlice.actions.removeAddress(a.id))} className="text-ink/40 hover:text-plum"><Icon name="trash" className="w-4 h-4" /></button>
-                  </div>
-                ))}
-              </div>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  dispatch(authSlice.actions.addAddress(newAddr));
-                  setNewAddr({ label: '', street: '', city: '', zip: '', phone: '' });
-                  dispatch(notificationSlice.actions.pushToast({ message: 'Saved new delivery address' }));
-                }}
-                className="bg-white rounded-3xl border border-blush p-6 space-y-3 h-fit"
-              >
-                <h3 className="font-editorial text-xl font-bold">Add New Address</h3>
-                <input value={newAddr.label} onChange={e => setNewAddr({ ...newAddr, label: e.target.value })} placeholder="Label (e.g. Office)" className="w-full px-3.5 py-2 rounded-xl bg-blush/40 text-xs" required />
-                <input value={newAddr.street} onChange={e => setNewAddr({ ...newAddr, street: e.target.value })} placeholder="Street Address" className="w-full px-3.5 py-2 rounded-xl bg-blush/40 text-xs" required />
-                <div className="grid grid-cols-2 gap-2">
-                  <input value={newAddr.city} onChange={e => setNewAddr({ ...newAddr, city: e.target.value })} placeholder="City" className="px-3.5 py-2 rounded-xl bg-blush/40 text-xs" required />
-                  <input value={newAddr.zip} onChange={e => setNewAddr({ ...newAddr, zip: e.target.value })} placeholder="Postal Code" className="px-3.5 py-2 rounded-xl bg-blush/40 text-xs" required />
-                </div>
-                <input value={newAddr.phone} onChange={e => setNewAddr({ ...newAddr, phone: e.target.value })} placeholder="Phone" className="w-full px-3.5 py-2 rounded-xl bg-blush/40 text-xs" required />
-                <button type="submit" className="w-full py-2.5 rounded-full bg-plum text-white text-xs font-semibold">Save Address</button>
-              </form>
-            </div>
-          )}
-
-          {tab === 'returns' && (
-            <div className="bg-white rounded-3xl border border-blush p-6 space-y-4">
-              <h2 className="font-editorial text-2xl font-bold">Complimentary 30-Day Returns</h2>
-              {orders.map(o => (
-                <div key={o.id} className="p-4 rounded-2xl bg-blush/35 flex flex-wrap items-center justify-between gap-3 text-xs">
-                  <div>
-                    <div className="font-bold">{o.id} · ${o.total}</div>
-                    <div className="text-ink/60">Status: {o.status}</div>
-                  </div>
-                  {o.returnRequested ? (
-                    <span className="text-plum font-semibold">Return Requested ({o.returnReason})</span>
-                  ) : (
-                    <div className="flex items-center gap-2">
-                      <select value={returnReason} onChange={e => setReturnReason(e.target.value)} className="px-3 py-1.5 rounded-full bg-white">
-                        <option>Shade exchange</option>
-                        <option>Changed mind</option>
-                        <option>Damaged in transit</option>
-                      </select>
-                      <button
-                        onClick={() => {
-                          dispatch(orderSlice.actions.requestReturn({ id: o.id, reason: returnReason }));
-                          dispatch(notificationSlice.actions.pushToast({ message: `Return initiated for ${o.id}` }));
-                        }}
-                        className="px-4 py-1.5 rounded-full bg-plum text-white font-medium"
-                      >
-                        Request Return
-                      </button>
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
+          <button className={secondary + ' self-start'} onClick={() => { dispatch(authSlice.actions.logout()); go('login'); }}>Sign out</button>
         </div>
-      );
+        <nav className="flex flex-wrap gap-2 mb-6" aria-label="Customer dashboard">
+          {['Orders', 'Profile', 'Addresses', 'Returns', 'Change password', 'Wishlist'].map(label => {
+            const page = label.toLowerCase().replace(' ', '-');
+            return <button key={page} className={section === page ? primary : secondary} onClick={() => page === 'wishlist' ? navigate('/wishlist') : go(page)}>{label}</button>;
+          })}
+        </nav>
+        {section === 'orders' && (orderId ? <section className={panel}>
+          <button className={secondary} onClick={() => go('orders')}>All orders</button>
+          <h2 className="font-editorial text-2xl font-bold">{order ? 'Order ' + order.id : 'Order unavailable'}</h2>
+          {order && <>
+            <OrderDetails order={order} />
+            <h3 className="font-bold">Tracking · {order.status}</h3>
+            <ol className="flex flex-wrap gap-2 text-xs">{trackingLabels.map((label, index) => <li key={label} className={'rounded-full px-3 py-2 ' + (index <= order.trackingStep ? 'bg-plum text-white' : 'bg-blush')}>{label}</li>)}</ol>
+            {trackingLabels.includes(order.status) && order.trackingStep < 4 && <button className={secondary} onClick={() => dispatch(orderSlice.actions.advanceTracking(order.id))}>Simulate next delivery step</button>}
+            <button className={secondary} onClick={() => go('returns')}>Returns and cancellations</button>
+          </>}
+        </section> : <section className="space-y-3">
+          <h2 className="font-editorial text-2xl font-bold">My orders</h2>
+          {!orders.length && <p className={panel}>You haven’t placed an order yet.</p>}
+          {orders.map(item => <article className={panel} key={item.id}>
+            <p><strong>{item.id}</strong> · {item.status} · ${item.total}</p>
+            <button className={secondary} onClick={() => go('orders/' + item.id)}>Order details and tracking</button>
+          </article>)}
+        </section>)}
+        {section === 'profile' && <form className={panel + ' max-w-lg'} onSubmit={e => {
+          e.preventDefault();
+          const data = new FormData(e.currentTarget);
+          dispatch(authSlice.actions.updateProfile({ name: data.get('name').trim(), phone: data.get('phone'), skinType: data.get('skinType'), newsletter: data.has('newsletter') }));
+          setMessage('Profile saved.');
+        }}>
+          <h2 className="font-editorial text-2xl font-bold">Profile and preferences</h2>
+          <Field label="Full name" name="name" defaultValue={user.name} required />
+          <Field label="Email" value={user.email} readOnly />
+          <Field label="Mobile number" type="tel" name="phone" defaultValue={user.phone} pattern="[+]?[0-9 ]{7,17}" />
+          <Field label="Skin type"><select className={field} name="skinType" defaultValue={user.skinType}>{SKIN_TYPES.map(type => <option key={type}>{type}</option>)}</select></Field>
+          <label className="flex gap-2 text-sm"><input type="checkbox" name="newsletter" defaultChecked={user.newsletter} /> Newsletter subscription</label>
+          <button className={primary}>Save profile</button>
+        </form>}
+        {section === 'addresses' && <div className="grid md:grid-cols-2 gap-4">
+          <section className="space-y-3">
+            <h2 className="font-editorial text-2xl font-bold">Saved addresses</h2>
+            {!addresses.length && <p className={panel}>No saved addresses.</p>}
+            {addresses.map(item => <article key={item.id} className={panel + ' break-words'}>
+              <strong>{item.label}</strong><p>{item.street}, {item.city} {item.zip} · {item.phone}</p>
+              <div className="flex flex-wrap gap-2">
+                <button className={secondary} onClick={() => setAddress(item)}>Edit address</button>
+                <button className={secondary} onClick={() => {
+                  if (!window.confirm('Delete this saved address?')) return;
+                  dispatch(authSlice.actions.removeAddress(item.id));
+                  if (address?.id === item.id) setAddress(null);
+                  setMessage('Address deleted.');
+                }}>Delete address</button>
+              </div>
+            </article>)}
+          </section>
+          <form key={address?.id || 'new'} className={panel + ' self-start'} onSubmit={e => {
+            e.preventDefault();
+            const values = Object.fromEntries(new FormData(e.currentTarget));
+            dispatch(authSlice.actions.addAddress({ ...address, ...values }));
+            e.currentTarget.reset();
+            setAddress(null);
+            setMessage('Address saved.');
+          }}>
+            <h2 className="font-editorial text-2xl font-bold">{address ? 'Edit address' : 'Add address'}</h2>
+            {[['label', 'Address label'], ['street', 'Street address'], ['city', 'City'], ['zip', 'Postal code'], ['phone', 'Phone']].map(([key, label]) => <Field key={key} label={label} name={key} defaultValue={address?.[key]} required />)}
+            <button className={primary}>Save address</button>
+            {address && <button type="button" className={secondary + ' ml-2'} onClick={() => setAddress(null)}>Cancel</button>}
+          </form>
+        </div>}
+        {section === 'change-password' && <form className={panel + ' max-w-lg'} onSubmit={e => {
+          e.preventDefault();
+          const values = new FormData(e.currentTarget);
+          const matches = values.get('password') === values.get('confirmation');
+          setError(matches ? '' : 'Passwords must match.');
+          setMessage(matches ? 'Demo password change complete.' : '');
+          if (matches) e.currentTarget.reset();
+        }}>
+          <h2 className="font-editorial text-2xl font-bold">Change password</h2>
+          <p className="text-sm">Use sample passwords for this demo.</p>
+          <Field label="Current password" name="current" type="password" minLength={8} required />
+          <PasswordFields confirm />
+          <button className={primary}>Update password</button>
+        </form>}
+        {section === 'returns' && <section className="space-y-3">
+          <h2 className="font-editorial text-2xl font-bold">Returns and cancellations</h2>
+          {!orders.length && <p className={panel}>No orders to request changes for.</p>}
+          {orders.map(item => <article key={item.id} className={panel}>
+            <p><strong>{item.id}</strong> · {item.status}</p>
+            {item.status === 'Delivered' && !item.returnRequested && <form className="space-y-2" onSubmit={e => {
+              e.preventDefault();
+              dispatch(orderSlice.actions.requestReturn({ id: item.id, reason: new FormData(e.currentTarget).get('reason') }));
+              setMessage('Return request submitted.');
+            }}>
+              <Field label="Return reason" name="reason" required />
+              <button className={primary}>Request return</button>
+            </form>}
+            {item.returnReason && <p className="text-sm">Return reason: {item.returnReason}</p>}
+            {trackingLabels.slice(0, 2).includes(item.status) && <button className={secondary} onClick={() => {
+              if (window.confirm('Cancel this order?')) {
+                dispatch(orderSlice.actions.updateOrderStatus({ id: item.id, status: 'Cancelled' }));
+                setMessage('Order cancelled.');
+              }
+            }}>Cancel order</button>}
+          </article>)}
+        </section>}
+        {error && <p className="mt-4 text-sm text-red-700" role="alert">{error}</p>}
+        {message && <p className="mt-4 text-sm text-plum" role="status">{message}</p>}
+      </div>;
     };
 
     const WishlistPage = ({ navigate }) => {
       const wishlist = useSelector(s => s.wishlist);
-      const products = useSelector(s => s.products.items);
+      const products = useCatalog();
       const items = products.filter(p => wishlist.includes(p.id));
       return (
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 fade-in">
@@ -3205,7 +3091,250 @@ import Chart from 'chart.js/auto';
     // =========================================================================
     // 15. ADMIN CONSOLE & VENDOR PORTAL
     // =========================================================================
-    const AdminPage = () => {
+    const demoApplicationFiles = new Map();
+
+    const ProductWorkspace = ({ products, vendor, admin = false, approvals = false }) => {
+      const dispatch = useDispatch();
+      const { categories, brands } = useSelector(s => s.products);
+      const [editor, setEditor] = useState(null);
+      const [query, setQuery] = useState('');
+      const [status, setStatus] = useState(approvals ? 'Pending' : 'All');
+      const [page, setPage] = useState(0);
+      const shown = products.filter(product => product.name.toLowerCase().includes(query.toLowerCase()) && (status === 'All' || (product.approval || 'Approved') === status));
+      const lastPage = Math.max(0, Math.ceil(shown.length / 6) - 1);
+      const currentPage = Math.min(page, lastPage);
+      const update = payload => dispatch(productSlice.actions.updateProduct(payload));
+
+      return <section className="grid lg:grid-cols-2 gap-4 items-start">
+        {!approvals && editor !== null && <ProductEditor key={editor.id || 'add'} product={editor.id ? editor : undefined} categories={categories} brands={admin ? brands.map(brand => brand.name) : null} cancel={() => setEditor(null)} save={values => {
+          if (editor.id) update({ ...values, id: editor.id, ...(vendor && { approval: 'Pending' }) });
+          else dispatch(productSlice.actions.addProduct({ ...values, ...(vendor && { brand: vendor.brand, vendorId: vendor.id, approval: 'Pending' }) }));
+          setEditor(null);
+          dispatch(notificationSlice.actions.pushToast({ message: vendor ? 'Product saved for approval.' : 'Product saved.' }));
+        }} />}
+        <div className="space-y-3">
+          <h2 className="font-editorial text-2xl font-bold">{approvals ? 'Product approvals' : 'Product listing'}</h2>
+          <div className="flex flex-wrap items-end gap-2">
+            <Field label="Search products" type="search" value={query} onChange={e => { setQuery(e.target.value); setPage(0); }} />
+            <Field label="Approval status"><select className={field} value={status} onChange={e => { setStatus(e.target.value); setPage(0); }}>
+              {['All', 'Pending', 'Approved', 'Rejected'].map(option => <option key={option}>{option}</option>)}
+            </select></Field>
+            {!approvals && <button className={primary} onClick={() => setEditor({})}>Add product</button>}
+          </div>
+          {!shown.length && <p className={panel}>No matching products.</p>}
+          {shown.slice(currentPage * 6, currentPage * 6 + 6).map(product => <article key={product.id} className={panel}>
+            <details>
+              <summary className="cursor-pointer font-semibold break-words">{product.name}</summary>
+              <img src={product.images[0]} alt={product.name} className="w-28 rounded-xl my-2" />
+              <p className="text-sm break-words">{product.description}</p>
+              <p className="text-sm">Sizes: {product.sizes.join(', ') || 'Standard'} · Colors: {product.shades.map(shade => shade.name).join(', ') || 'Standard'}</p>
+            </details>
+            <p className="text-sm">{product.category} · ${product.price} · {product.stock} in stock · {product.active === false ? 'Draft' : 'Active'} · {product.approval || 'Approved'}</p>
+            <div className="flex flex-wrap gap-2">
+              {approvals ? ['Approved', 'Rejected'].filter(option => option !== product.approval).map(option => <button className={secondary} key={option} onClick={() => update({ id: product.id, approval: option })}>{option === 'Approved' ? 'Approve product' : 'Reject product'}</button>) : <>
+                <button className={secondary} onClick={() => setEditor(product)}>Edit product</button>
+                <button className={secondary} onClick={() => {
+                  if (!window.confirm('Delete ' + product.name + '?')) return;
+                  dispatch(productSlice.actions.deleteProduct(product.id));
+                  if (editor?.id === product.id) setEditor(null);
+                }}>Delete product</button>
+              </>}
+            </div>
+          </article>)}
+          {lastPage > 0 && <nav className="flex items-center gap-3 text-sm" aria-label="Product pages">
+            <button className={primary} disabled={!currentPage} onClick={() => setPage(currentPage - 1)}>Previous</button>
+            <span>{currentPage + 1} / {lastPage + 1}</span>
+            <button className={primary} disabled={currentPage === lastPage} onClick={() => setPage(currentPage + 1)}>Next</button>
+          </nav>}
+        </div>
+      </section>;
+    };
+
+    const VendorApplications = ({ vendors }) => {
+      const dispatch = useDispatch();
+      const [filter, setFilter] = useState('All');
+      const [query, setQuery] = useState('');
+      const statuses = ['Pending', 'Approved', 'Rejected', 'Suspended'];
+      const shown = vendors.filter(vendor => (filter === 'All' || vendor.status === filter) && vendor.name.toLowerCase().includes(query.toLowerCase()));
+      return <section className="space-y-4">
+        <h2 className="font-editorial text-2xl font-bold">Vendor applications</h2>
+        <div className="flex flex-wrap gap-3">
+          <Field label="Search vendors" value={query} onChange={e => setQuery(e.target.value)} />
+          <Field label="Application status"><select className={field} value={filter} onChange={e => setFilter(e.target.value)}>
+            {['All', ...statuses].map(option => <option key={option}>{option}</option>)}
+          </select></Field>
+        </div>
+        {!shown.length && <p className={panel}>No matching applications.</p>}
+        {shown.map(vendor => <article key={vendor.id} className={panel + ' break-words'}>
+          <details>
+            <summary className="font-semibold cursor-pointer">{vendor.name} · {vendor.status}</summary>
+            <div className="mt-3 text-sm space-y-2">
+              <p>{vendor.category} · Sales: ${vendor.sales.toLocaleString()}</p>
+              {vendor.businessName && <p>{vendor.businessName} · {vendor.owner} · {vendor.email} · {vendor.phone}</p>}
+              {vendor.businessAddress && <p>{vendor.businessAddress}</p>}
+              {vendor.bio && <p>{vendor.bio}</p>}
+              {vendor.bankEnding && <p>Bank account ending {vendor.bankEnding}</p>}
+              {vendor.documentName && <p>Document: {vendor.documentName} {demoApplicationFiles.has(vendor.id) && <a className="underline text-plum" href={demoApplicationFiles.get(vendor.id)} target="_blank" rel="noreferrer">Preview</a>}</p>}
+              {vendor.reason && <p>Decision reason: {vendor.reason}</p>}
+            </div>
+          </details>
+          <form className="flex flex-wrap gap-2 items-end" onSubmit={e => {
+            e.preventDefault();
+            const status = e.nativeEvent.submitter.value;
+            const reason = new FormData(e.currentTarget).get('reason').trim();
+            if (status === 'Rejected' && !reason) {
+              const input = e.currentTarget.elements.reason;
+              input.setCustomValidity('Enter a reason before rejecting this application.');
+              input.reportValidity();
+              return;
+            }
+            dispatch(vendorSlice.actions.setVendorStatus({ id: vendor.id, status, reason: status === 'Approved' ? '' : reason }));
+            e.currentTarget.reset();
+          }}>
+            <Field label="Decision reason" name="reason" onChange={e => e.target.setCustomValidity('')} />
+            {['Approved', 'Rejected', 'Suspended'].filter(status => status !== vendor.status).map(status => <button key={status} className={secondary} value={status}>{({ Approved: 'Approve', Rejected: 'Reject', Suspended: 'Suspend' })[status]}</button>)}
+          </form>
+        </article>)}
+      </section>;
+    };
+
+    const VendorStatus = ({ application, navigate }) => (
+      <div className="max-w-xl mx-auto px-4 py-12"><section className={panel}>
+        <h1 className="font-editorial text-4xl font-bold">Vendor application status</h1>
+        {application ? <>
+          <h2 className="text-lg font-semibold">{application.name} · {application.status}</h2>
+          <p className="text-sm">{({
+            Pending: 'Your application is awaiting admin review.',
+            Approved: 'Your application is approved. Sign in to open your workspace.',
+            Rejected: 'Your application was rejected.',
+            Suspended: 'Access to this vendor workspace is suspended.',
+          })[application.status]}</p>
+          {application.reason && <p className="text-sm">Reason: {application.reason}</p>}
+        </> : <p>No application has been submitted in this browser.</p>}
+        <nav className="flex flex-wrap gap-2">
+          <button className={primary} onClick={() => navigate('/vendor/login')}>Vendor login</button>
+          <button className={secondary} onClick={() => navigate('/vendor/register')}>Vendor registration</button>
+        </nav>
+      </section></div>
+    );
+
+    const LocalPreferences = ({ title, storageKey, fields }) => {
+      const settings = loadLS(storageKey, storageKey === 'site-settings' ? { showAnnouncement: true } : {});
+      const [saved, setSaved] = useState(false);
+      return <form className={panel + ' max-w-xl'} onChange={() => setSaved(false)} onSubmit={e => {
+        e.preventDefault();
+        const data = new FormData(e.currentTarget);
+        saveLS(storageKey, Object.fromEntries(data));
+        setSaved(true);
+      }}>
+        <h2 className="font-editorial text-2xl font-bold">{title}</h2>
+        {fields.map(([key, label, type = 'checkbox', fallback = '']) => type === 'checkbox' ?
+          <label key={key} className="flex gap-2 text-sm"><input type="checkbox" name={key} defaultChecked={Boolean(settings[key])} />{label}</label> :
+          <Field key={key} label={label} name={key} type={type} defaultValue={settings[key] ?? fallback} required />)}
+        <button className={primary}>Save changes</button>
+        {saved && <p role="status" className="text-sm text-plum">Changes saved in this browser.</p>}
+      </form>;
+    };
+
+    const AdminExtras = ({ tab, products, orders, vendors }) => {
+      const dispatch = useDispatch();
+      const coupons = useSelector(s => s.vendor.coupons);
+      const [query, setQuery] = useState('');
+      const [blocked, setBlocked] = useState(() => loadLS('blocked-customers', []));
+      const [commission, setCommission] = useState(() => loadLS('commission-rate', 15));
+      const [message, setMessage] = useState('');
+      const [tickets, setTickets] = useState(() => loadLS('support-tickets', []));
+      const customers = [{ name: 'Aria Kapoor', email: 'aria.kapoor@glowora.com' }, ...loadLS('customers', [])];
+
+      if (tab === 'customers') {
+        const shown = customers.filter(customer => [customer.name, customer.email].some(value => value.toLowerCase().includes(query.toLowerCase())));
+        return <section className="space-y-3">
+          <h2 className="font-editorial text-2xl font-bold">Customer management</h2>
+          <Field label="Find a customer" value={query} onChange={e => setQuery(e.target.value)} />
+          {!shown.length && <p className={panel}>No matching customers.</p>}
+          {shown.map(customer => <article className={panel} key={customer.email}>
+            <details>
+              <summary className="cursor-pointer font-semibold break-words">{customer.name} · {blocked.includes(customer.email) ? 'Blocked' : 'Active'}</summary>
+              <p className="mt-2 text-sm break-words">{customer.email} {customer.phone && '· ' + customer.phone}</p>
+              <h3 className="font-semibold mt-3">Order history</h3>
+              {orders.filter(order => (order.customerEmail || 'aria.kapoor@glowora.com') === customer.email).map(order => <p key={order.id}>{order.id} · {order.status} · ${order.total}</p>)}
+              {!orders.some(order => (order.customerEmail || 'aria.kapoor@glowora.com') === customer.email) && <p>No orders yet.</p>}
+            </details>
+            <button className={secondary} onClick={() => {
+              const next = blocked.includes(customer.email) ? blocked.filter(email => email !== customer.email) : [...blocked, customer.email];
+              setBlocked(next);
+              saveLS('blocked-customers', next);
+            }}>{blocked.includes(customer.email) ? 'Unblock customer' : 'Block customer'}</button>
+          </article>)}
+        </section>;
+      }
+      if (tab === 'reports') {
+        const revenue = orderStatuses.map(status => orders.filter(order => order.status === status && !['Cancelled', 'Refunded'].includes(status)).reduce((total, order) => total + order.total, 0));
+        return <section className={panel}><h2 className="font-editorial text-2xl font-bold">Sales reports</h2>
+          <p>Recorded order revenue: ${revenue.reduce((total, value) => total + value, 0).toFixed(2)}</p>
+          <SalesChart labels={orderStatuses} data={revenue} label="Revenue by order status" />
+        </section>;
+      }
+      if (tab === 'discounts') return <section className={panel}><h2 className="font-editorial text-2xl font-bold">Discount management</h2>
+        {coupons.map(coupon => <div key={coupon.code} className="flex flex-wrap items-center gap-3 text-sm"><span>{coupon.code} · {coupon.discountPct}% · Minimum order ${coupon.minOrder}</span>
+          <button className={secondary} onClick={() => dispatch(vendorSlice.actions.toggleCouponActive(coupon.code))}>{coupon.active ? 'Deactivate ' : 'Activate '}{coupon.code}</button></div>)}
+      </section>;
+      if (tab === 'reviews') {
+        const reviews = products.flatMap(product => product.reviews.map(review => ({ ...review, productName: product.name, productId: product.id })));
+        return <section className={panel}><h2 className="font-editorial text-2xl font-bold">Review management</h2>
+          {!reviews.length && <p>No product reviews yet.</p>}
+          {reviews.map(review => <article key={review.productId + review.id} className="border-b border-blush pb-3 space-y-2 text-sm">
+            <p><strong>{review.productName}</strong> · {review.rating}/5 · {review.user || review.name || review.author}</p>
+            <p>{review.text || review.comment || review.body}</p>
+            <button className={secondary} onClick={() => {
+              if (window.confirm('Remove this review?')) dispatch(productSlice.actions.removeReview({ id: review.productId, reviewId: review.id }));
+            }}>Remove review</button>
+          </article>)}
+        </section>;
+      }
+      if (tab === 'commissions') return <form className={panel + ' max-w-xl'} onSubmit={e => {
+        e.preventDefault();
+        saveLS('commission-rate', Number(commission));
+        setMessage('Commission saved.');
+      }}>
+        <h2 className="font-editorial text-2xl font-bold">Commission management</h2>
+        <Field label="Marketplace commission (%)" type="number" min="0" max="100" step="0.1" value={commission} required onChange={e => { setCommission(e.target.value); setMessage(''); }} />
+        <button className={primary}>Save commission</button>
+        {message && <p role="status">{message}</p>}
+      </form>;
+      if (tab === 'support') {
+        function update(next) {
+          setTickets(next);
+          saveLS('support-tickets', next);
+        }
+        return <section className={panel}><h2 className="font-editorial text-2xl font-bold">Customer support</h2>
+          <form className="space-y-2" onSubmit={e => {
+            e.preventDefault();
+            const values = Object.fromEntries(new FormData(e.currentTarget));
+            update([{ ...values, id: crypto.randomUUID(), closed: false }, ...tickets]);
+            e.currentTarget.reset();
+          }}>
+            <Field label="Customer email" name="email" type="email" required />
+            <Field label="Support note"><textarea className={field} name="note" required /></Field>
+            <button className={primary}>Add support ticket</button>
+          </form>
+          {!tickets.length && <p>No support tickets.</p>}
+          {tickets.map(ticket => <article className="border-t border-blush pt-3 space-y-2 break-words" key={ticket.id}>
+            <p>{ticket.email} · {ticket.closed ? 'Closed' : 'Open'}</p><p>{ticket.note}</p>
+            <button className={secondary} onClick={() => update(tickets.map(item => item.id === ticket.id ? { ...item, closed: !item.closed } : item))}>{ticket.closed ? 'Reopen ticket' : 'Close ticket'}</button>
+          </article>)}
+        </section>;
+      }
+      if (tab === 'notifications') return <section className={panel}><h2 className="font-editorial text-2xl font-bold">Notifications</h2>
+        <p>{vendors.filter(vendor => vendor.status === 'Pending').length} vendor applications awaiting a decision.</p>
+        <p>{products.filter(product => product.approval === 'Pending').length} products awaiting approval.</p>
+        <p>{orders.filter(order => order.status === 'Return Requested').length} return requests awaiting review.</p>
+      </section>;
+      if (tab === 'profile') return <LocalPreferences title="Admin profile" storageKey="admin-profile" fields={[['name', 'Display name', 'text', 'GLOWORA Admin'], ['email', 'Contact email', 'email', 'admin@glowora.com']]} />;
+      return <LocalPreferences title="Website settings" storageKey="site-settings" fields={[['supportEmail', 'Store support email', 'email', 'support@glowora.com'], ['showAnnouncement', 'Show announcement bar']]} />;
+    };
+
+    const AdminPage = ({ logout }) => {
       const dispatch = useDispatch();
       const products = useSelector(s => s.products.items);
       const brands = useSelector(s => s.products.brands);
@@ -3214,13 +3343,28 @@ import Chart from 'chart.js/auto';
       const { vendors, coupons, banners } = useSelector(s => s.vendor);
 
       const [tab, setTab] = useState('dashboard');
-      const [newProd, setNewProd] = useState({ name: '', brand: 'Lumière Botanica', category: 'Skincare', price: 75, originalPrice: 75, stock: 25, description: '' });
       const [newBrand, setNewBrand] = useState({ name: '', origin: 'Paris', tagline: '' });
       const [newCat, setNewCat] = useState('');
       const [newCoupon, setNewCoupon] = useState({ code: '', discountPct: 15, desc: 'Seasonal Offer', minOrder: 0 });
       const [bannerForm, setBannerForm] = useState(banners);
 
-      const totalRevenue = orders.reduce((s, o) => s + o.total, 0) + 124800;
+      const recognizedOrders = orders.filter(order => !['Cancelled', 'Refunded'].includes(order.status));
+      const totalRevenue = recognizedOrders.reduce((sum, order) => sum + Number(order.total || 0), 0);
+      const monthlyRevenue = (() => {
+        const months = [];
+        const now = new Date();
+        for (let offset = 5; offset >= 0; offset -= 1) {
+          const date = new Date(now.getFullYear(), now.getMonth() - offset, 1);
+          const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+          months.push({ key, label: date.toLocaleDateString(undefined, { month: 'short' }), total: 0 });
+        }
+        recognizedOrders.forEach(order => {
+          const key = String(order.date || '').slice(0, 7);
+          const month = months.find(item => item.key === key);
+          if (month) month.total += Number(order.total || 0);
+        });
+        return months;
+      })();
 
       return (
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 fade-in">
@@ -3229,10 +3373,11 @@ import Chart from 'chart.js/auto';
               <span className="text-[11px] uppercase tracking-[0.2em] text-plum font-semibold">Executive Operations</span>
               <h1 className="font-editorial text-4xl font-bold">GLOWORA Admin Console</h1>
             </div>
+            <button className={secondary} onClick={logout}>Sign out</button>
           </div>
 
-          <div className="flex gap-2 overflow-x-auto no-scrollbar pb-3 mb-6">
-            {['dashboard', 'products', 'brands', 'categories', 'vendors', 'orders', 'inventory', 'coupons', 'banners'].map(t => (
+          <div className="flex flex-wrap gap-2 pb-3 mb-6">
+            {['dashboard', 'vendors', 'products', 'approvals', 'customers', 'orders', 'reports', 'inventory', 'brands', 'categories', 'coupons', 'banners', 'discounts', 'reviews', 'commissions', 'support', 'notifications', 'profile', 'settings'].map(t => (
               <button key={t} onClick={() => setTab(t)} className={`shrink-0 px-4 py-2 rounded-full text-xs font-medium capitalize ${tab === t ? 'bg-plum text-white' : 'bg-white border border-blush'}`}>
                 {t}
               </button>
@@ -3243,9 +3388,14 @@ import Chart from 'chart.js/auto';
             <div className="space-y-6">
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                 {[
-                  { label: 'Gross Revenue', val: `$${totalRevenue.toLocaleString()}` },
-                  { label: 'Active Formulations', val: products.length },
-                  { label: 'Partner Houses', val: brands.length },
+                  { label: 'Recorded Revenue', val: `$${totalRevenue.toLocaleString()}` },
+                  { label: 'Total products', val: products.length },
+                  { label: 'Total vendors', val: vendors.length },
+                  { label: 'Total orders', val: orders.length },
+                  { label: 'Total customers', val: loadLS('customers', []).length + 1 },
+                  { label: 'Pending orders', val: orders.filter(order => order.status === 'Order Confirmed').length },
+                  { label: 'Returns and refunds', val: orders.filter(order => ['Return Requested', 'Refund Pending', 'Refunded'].includes(order.status)).length },
+                  { label: 'Pending product approvals', val: products.filter(product => product.approval === 'Pending').length },
                   { label: 'Pending Vendors', val: vendors.filter(v => v.status === 'Pending').length },
                 ].map(k => (
                   <div key={k.label} className="bg-white rounded-2xl border border-blush p-5">
@@ -3255,54 +3405,14 @@ import Chart from 'chart.js/auto';
                 ))}
               </div>
               <div className="bg-white rounded-3xl border border-blush p-6">
-                <h3 className="font-editorial text-2xl font-bold mb-4">Monthly Revenue Analytics ($)</h3>
-                <SalesChart labels={['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']} data={[18400, 21200, 19800, 24500, 28900, 34200]} label="Revenue" />
+                <h3 className="font-editorial text-2xl font-bold mb-4">Recorded Revenue by Month ($)</h3>
+                <SalesChart labels={monthlyRevenue.map(month => month.label)} data={monthlyRevenue.map(month => month.total)} label="Revenue" />
               </div>
             </div>
           )}
 
-          {tab === 'products' && (
-            <div className="grid lg:grid-cols-12 gap-6">
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  dispatch(productSlice.actions.addProduct(newProd));
-                  setNewProd({ name: '', brand: 'Lumière Botanica', category: 'Skincare', price: 75, originalPrice: 75, stock: 25, description: '' });
-                  dispatch(notificationSlice.actions.pushToast({ message: 'Product added to catalog' }));
-                }}
-                className="lg:col-span-4 bg-white rounded-3xl border border-blush p-6 space-y-3 h-fit"
-              >
-                <h3 className="font-editorial text-2xl font-bold">Add Product</h3>
-                <input value={newProd.name} onChange={e => setNewProd({ ...newProd, name: e.target.value })} placeholder="Product Name" className="w-full px-3.5 py-2 rounded-xl bg-blush/40 text-xs" required />
-                <select value={newProd.brand} onChange={e => setNewProd({ ...newProd, brand: e.target.value })} className="w-full px-3.5 py-2 rounded-xl bg-blush/40 text-xs">
-                  {brands.map(b => <option key={b.id}>{b.name}</option>)}
-                </select>
-                <select value={newProd.category} onChange={e => setNewProd({ ...newProd, category: e.target.value })} className="w-full px-3.5 py-2 rounded-xl bg-blush/40 text-xs">
-                  {categories.map(c => <option key={c}>{c}</option>)}
-                </select>
-                <div className="grid grid-cols-2 gap-2">
-                  <input type="number" value={newProd.price} onChange={e => setNewProd({ ...newProd, price: Number(e.target.value), originalPrice: Number(e.target.value) })} placeholder="Price" className="px-3.5 py-2 rounded-xl bg-blush/40 text-xs" />
-                  <input type="number" value={newProd.stock} onChange={e => setNewProd({ ...newProd, stock: Number(e.target.value) })} placeholder="Stock" className="px-3.5 py-2 rounded-xl bg-blush/40 text-xs" />
-                </div>
-                <textarea value={newProd.description} onChange={e => setNewProd({ ...newProd, description: e.target.value })} placeholder="Description" rows="2" className="w-full px-3.5 py-2 rounded-xl bg-blush/40 text-xs" required />
-                <button type="submit" className="w-full py-2.5 rounded-full bg-plum text-white text-xs font-semibold">Publish Product</button>
-              </form>
-              <div className="lg:col-span-8 space-y-2.5">
-                {products.map(p => (
-                  <div key={p.id} className="bg-white rounded-2xl border border-blush p-3.5 flex items-center justify-between gap-3 text-xs">
-                    <div className="flex items-center gap-3">
-                      <img src={p.images[0]} alt="" className="w-11 h-11 rounded-lg object-cover" />
-                      <div>
-                        <div className="font-bold text-sm">{p.name}</div>
-                        <div className="text-ink/60">{p.brand} · {p.category} · ${p.price}</div>
-                      </div>
-                    </div>
-                    <button onClick={() => dispatch(productSlice.actions.deleteProduct(p.id))} className="text-ink/40 hover:text-plum"><Icon name="trash" className="w-4 h-4" /></button>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
+          {tab === 'products' && <ProductWorkspace key="products" products={products} admin />}
+          {tab === 'approvals' && <ProductWorkspace key="approvals" products={products} approvals />}
 
           {tab === 'brands' && (
             <div className="grid md:grid-cols-2 gap-6">
@@ -3346,48 +3456,9 @@ import Chart from 'chart.js/auto';
             </div>
           )}
 
-          {tab === 'vendors' && (
-            <div className="space-y-3">
-              {vendors.map(v => (
-                <div key={v.id} className="bg-white rounded-2xl border border-blush p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
-                  <div>
-                    <div className="font-bold text-sm">{v.name}</div>
-                    <div className="text-ink/60">{v.category} · Sales: ${v.sales.toLocaleString()}</div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className={`px-3 py-1 rounded-full font-semibold ${v.status === 'Approved' ? 'bg-blush text-plum' : 'bg-ink/10 text-ink'}`}>{v.status}</span>
-                    {v.status === 'Pending' && (
-                      <>
-                        <button onClick={() => dispatch(vendorSlice.actions.setVendorStatus({ id: v.id, status: 'Approved' }))} className="px-3 py-1 rounded-full bg-plum text-white">Approve</button>
-                        <button onClick={() => dispatch(vendorSlice.actions.setVendorStatus({ id: v.id, status: 'Rejected' }))} className="px-3 py-1 rounded-full border border-ink/20">Reject</button>
-                      </>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {tab === 'orders' && (
-            <div className="space-y-3">
-              {orders.map(o => (
-                <div key={o.id} className="bg-white rounded-2xl border border-blush p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
-                  <div><strong>{o.id}</strong> · {o.date} · <strong>${o.total}</strong></div>
-                  <select
-                    value={o.status}
-                    onChange={e => dispatch(orderSlice.actions.updateOrderStatus({ id: o.id, status: e.target.value }))}
-                    className="px-3 py-1.5 rounded-full bg-blush/50 font-medium"
-                  >
-                    <option>Order Confirmed</option>
-                    <option>Atelier Packed</option>
-                    <option>In Transit</option>
-                    <option>Out for Delivery</option>
-                    <option>Delivered</option>
-                  </select>
-                </div>
-              ))}
-            </div>
-          )}
+          {tab === 'vendors' && <VendorApplications vendors={vendors} />}
+          {tab === 'orders' && <OrderManager orders={orders} />}
+          {['customers', 'reports', 'discounts', 'reviews', 'commissions', 'support', 'notifications', 'profile', 'settings'].includes(tab) && <AdminExtras key={tab} tab={tab} products={products} orders={orders} vendors={vendors} />}
 
           {tab === 'inventory' && (
             <div className="bg-white rounded-3xl border border-blush p-6 space-y-3">
@@ -3423,14 +3494,19 @@ import Chart from 'chart.js/auto';
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
-                  dispatch(vendorSlice.actions.addCoupon(newCoupon));
+                  const code = newCoupon.code.trim();
+                  if (coupons.some(coupon => coupon.code === code)) {
+                    dispatch(notificationSlice.actions.pushToast({ type: 'error', message: 'This coupon code already exists.' }));
+                    return;
+                  }
+                  dispatch(vendorSlice.actions.addCoupon({ ...newCoupon, code }));
                   setNewCoupon({ code: '', discountPct: 15, desc: 'Seasonal Offer', minOrder: 0 });
                 }}
                 className="bg-white rounded-3xl border border-blush p-6 space-y-3 h-fit"
               >
                 <h3 className="font-editorial text-2xl font-bold">Create Coupon</h3>
-                <input value={newCoupon.code} onChange={e => setNewCoupon({ ...newCoupon, code: e.target.value.toUpperCase() })} placeholder="Code (e.g. SPRING25)" className="w-full px-3.5 py-2 rounded-xl bg-blush/40 text-xs" required />
-                <input type="number" value={newCoupon.discountPct} onChange={e => setNewCoupon({ ...newCoupon, discountPct: Number(e.target.value) })} placeholder="Discount %" className="w-full px-3.5 py-2 rounded-xl bg-blush/40 text-xs" required />
+                <input aria-label="Coupon code" pattern="[A-Z0-9]+" value={newCoupon.code} onChange={e => setNewCoupon({ ...newCoupon, code: e.target.value.toUpperCase() })} placeholder="Code (e.g. SPRING25)" className="w-full px-3.5 py-2 rounded-xl bg-blush/40 text-xs" required />
+                <input aria-label="Discount percent" type="number" min="1" max="100" value={newCoupon.discountPct} onChange={e => setNewCoupon({ ...newCoupon, discountPct: Number(e.target.value) })} placeholder="Discount %" className="w-full px-3.5 py-2 rounded-xl bg-blush/40 text-xs" required />
                 <button type="submit" className="w-full py-2.5 rounded-full bg-plum text-white text-xs font-semibold">Add Coupon</button>
               </form>
             </div>
@@ -3465,133 +3541,81 @@ import Chart from 'chart.js/auto';
       );
     };
 
-    const VendorPage = () => {
+    const VendorPage = ({ vendor, logout }) => {
       const dispatch = useDispatch();
-      const storeProfile = useSelector(s => s.vendor.storeProfile);
+      const seededProfile = useSelector(s => s.vendor.storeProfile);
       const products = useSelector(s => s.products.items);
       const orders = useSelector(s => s.orders.history);
-      const [tab, setTab] = useState('reports');
-      const [profile, setProfile] = useState(storeProfile);
-      const [regForm, setRegForm] = useState({ name: '', category: 'Skincare' });
-      const [uploadProd, setUploadProd] = useState({ name: '', category: 'Skincare', price: 65, stock: 30, description: '' });
+      const [tab, setTab] = useState('dashboard');
+      const profile = vendor.id === 'v1' ? { ...seededProfile, logo: vendor.logo, banner: vendor.banner } : vendor;
+      const vendorProducts = products.filter(product => product.vendorId ? product.vendorId === vendor.id : vendor.id === 'v1' && product.brand === 'Lumière Botanica');
+      const vendorOrders = orders.map(order => {
+        const items = order.items.filter(item => (item.vendorId && item.vendorId === vendor.id) || vendorProducts.some(product => product.id === item.productId));
+        return { ...order, items, total: items.reduce((sum, item) => sum + item.qty * item.price, 0) };
+      }).filter(order => order.items.length);
+      const commission = loadLS('commission-rate', 15);
+      const sales = vendorOrders.filter(order => !['Cancelled', 'Refunded'].includes(order.status)).reduce((sum, order) => sum + order.total, 0);
+      const earnings = sales * (1 - commission / 100);
 
-      const vendorProducts = products.filter(p => p.brand === 'Lumière Botanica');
-
-      return (
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 fade-in">
-          <div className="mb-6">
-            <span className="text-[11px] uppercase tracking-[0.2em] text-plum font-semibold">Partner House Workspace</span>
-            <h1 className="font-editorial text-4xl font-bold">{storeProfile.name}</h1>
+      return <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 fade-in">
+        <div className="flex flex-wrap items-start justify-between gap-4 mb-6">
+          <div>
+            <span className="text-xs text-plum font-semibold">Partner House Workspace</span>
+            <h1 className="font-editorial text-4xl font-bold break-words">{profile.name}</h1>
           </div>
-
-          <div className="flex gap-2 overflow-x-auto no-scrollbar pb-3 mb-6">
-            {['reports', 'upload', 'products', 'inventory', 'orders', 'profile', 'register'].map(t => (
-              <button key={t} onClick={() => setTab(t)} className={`shrink-0 px-4 py-2 rounded-full text-xs font-medium capitalize ${tab === t ? 'bg-plum text-white' : 'bg-white border border-blush'}`}>
-                {t}
-              </button>
-            ))}
-          </div>
-
-          {tab === 'reports' && (
-            <div className="space-y-6">
-              <div className="grid sm:grid-cols-3 gap-4">
-                <div className="bg-white rounded-2xl border border-blush p-5"><div className="text-xs text-ink/60">Gross Store Sales</div><div className="font-editorial text-3xl font-bold text-plum mt-1">$48,200</div></div>
-                <div className="bg-white rounded-2xl border border-blush p-5"><div className="text-xs text-ink/60">Net Vendor Earnings (85%)</div><div className="font-editorial text-3xl font-bold text-plum mt-1">$40,970</div></div>
-                <div className="bg-white rounded-2xl border border-blush p-5"><div className="text-xs text-ink/60">Active SKUs</div><div className="font-editorial text-3xl font-bold text-plum mt-1">{vendorProducts.length}</div></div>
-              </div>
-              <div className="bg-white rounded-3xl border border-blush p-6">
-                <h3 className="font-editorial text-2xl font-bold mb-4">Vendor Earnings Trend ($)</h3>
-                <SalesChart labels={['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']} data={[5200, 6100, 5900, 7400, 8100, 8270]} label="Net Earnings" />
-              </div>
-            </div>
-          )}
-
-          {tab === 'upload' && (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                dispatch(productSlice.actions.addProduct({ ...uploadProd, originalPrice: uploadProd.price, brand: 'Lumière Botanica' }));
-                setUploadProd({ name: '', category: 'Skincare', price: 65, stock: 30, description: '' });
-                dispatch(notificationSlice.actions.pushToast({ message: 'Formulation uploaded to GLOWORA!' }));
-              }}
-              className="bg-white rounded-3xl border border-blush p-6 max-w-lg space-y-3"
-            >
-              <h3 className="font-editorial text-2xl font-bold">Upload New Product</h3>
-              <input value={uploadProd.name} onChange={e => setUploadProd({ ...uploadProd, name: e.target.value })} placeholder="Product Name" className="w-full px-4 py-2.5 rounded-xl bg-blush/40 text-xs" required />
-              <select value={uploadProd.category} onChange={e => setUploadProd({ ...uploadProd, category: e.target.value })} className="w-full px-4 py-2.5 rounded-xl bg-blush/40 text-xs">
-                {CATEGORIES.map(c => <option key={c}>{c}</option>)}
-              </select>
-              <div className="grid grid-cols-2 gap-2">
-                <input type="number" value={uploadProd.price} onChange={e => setUploadProd({ ...uploadProd, price: Number(e.target.value) })} placeholder="Price" className="px-4 py-2.5 rounded-xl bg-blush/40 text-xs" />
-                <input type="number" value={uploadProd.stock} onChange={e => setUploadProd({ ...uploadProd, stock: Number(e.target.value) })} placeholder="Stock" className="px-4 py-2.5 rounded-xl bg-blush/40 text-xs" />
-              </div>
-              <textarea value={uploadProd.description} onChange={e => setUploadProd({ ...uploadProd, description: e.target.value })} placeholder="Formulation notes..." rows="3" className="w-full px-4 py-2.5 rounded-xl bg-blush/40 text-xs" required />
-              <button type="submit" className="w-full py-3 rounded-full bg-plum text-white text-xs font-semibold">Submit Product</button>
-            </form>
-          )}
-
-          {(tab === 'products' || tab === 'inventory') && (
-            <div className="bg-white rounded-3xl border border-blush p-6 space-y-3">
-              {vendorProducts.map(p => (
-                <div key={p.id} className="flex items-center justify-between text-xs py-2.5 border-b border-blush/60">
-                  <div><strong>{p.name}</strong> · ${p.price}</div>
-                  <div className="flex items-center gap-2">
-                    <span>Stock:</span>
-                    <input type="number" value={p.stock} onChange={e => dispatch(productSlice.actions.updateProductStock({ id: p.id, stock: e.target.value }))} className="w-16 px-2 py-1 rounded-lg bg-blush/40 text-center" />
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {tab === 'orders' && (
-            <div className="space-y-3">
-              {orders.map(o => (
-                <div key={o.id} className="bg-white rounded-2xl border border-blush p-4 flex justify-between text-xs">
-                  <span><strong>{o.id}</strong> · {o.date}</span>
-                  <span className="text-plum font-semibold">{o.status} · ${o.total}</span>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {tab === 'profile' && (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                dispatch(vendorSlice.actions.updateStoreProfile(profile));
-                dispatch(notificationSlice.actions.pushToast({ message: 'Store profile updated' }));
-              }}
-              className="bg-white rounded-3xl border border-blush p-6 max-w-lg space-y-3"
-            >
-              <h3 className="font-editorial text-2xl font-bold">Store Profile</h3>
-              <input value={profile.name} onChange={e => setProfile({ ...profile, name: e.target.value })} className="w-full px-4 py-2.5 rounded-xl bg-blush/40 text-xs" />
-              <input value={profile.owner} onChange={e => setProfile({ ...profile, owner: e.target.value })} className="w-full px-4 py-2.5 rounded-xl bg-blush/40 text-xs" />
-              <textarea value={profile.bio} onChange={e => setProfile({ ...profile, bio: e.target.value })} rows="3" className="w-full px-4 py-2.5 rounded-xl bg-blush/40 text-xs" />
-              <button type="submit" className="px-6 py-2.5 rounded-full bg-plum text-white text-xs font-semibold">Save Profile</button>
-            </form>
-          )}
-
-          {tab === 'register' && (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                dispatch(vendorSlice.actions.registerVendor(regForm));
-                setRegForm({ name: '', category: 'Skincare' });
-                dispatch(notificationSlice.actions.pushToast({ message: 'Vendor application submitted for Admin approval!' }));
-              }}
-              className="bg-white rounded-3xl border border-blush p-6 max-w-lg space-y-3"
-            >
-              <h3 className="font-editorial text-2xl font-bold">Apply as a GLOWORA Partner Brand</h3>
-              <input value={regForm.name} onChange={e => setRegForm({ ...regForm, name: e.target.value })} placeholder="Brand / Store Name" className="w-full px-4 py-2.5 rounded-xl bg-blush/40 text-xs" required />
-              <select value={regForm.category} onChange={e => setRegForm({ ...regForm, category: e.target.value })} className="w-full px-4 py-2.5 rounded-xl bg-blush/40 text-xs">
-                {CATEGORIES.map(c => <option key={c}>{c}</option>)}
-              </select>
-              <button type="submit" className="w-full py-3 rounded-full bg-plum text-white text-xs font-semibold">Submit Application</button>
-            </form>
-          )}
+          <button className={secondary} onClick={logout}>Sign out</button>
         </div>
-      );
+        <nav className="flex flex-wrap gap-2 mb-6" aria-label="Vendor workspace">
+          {['Dashboard', 'Products', 'Orders', 'Earnings', 'Profile', 'Notifications', 'Settings'].map(label => <button key={label} className={tab === label.toLowerCase() ? primary : secondary} onClick={() => setTab(label.toLowerCase())}>{label}</button>)}
+        </nav>
+        {tab === 'dashboard' && <div className="space-y-4">
+          <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+            {[['Total products', vendorProducts.length], ['Total orders', vendorOrders.length], ['Pending orders', vendorOrders.filter(order => order.status === 'Order Confirmed').length], ['Total sales', '$' + sales.toFixed(2)], ['Total earnings', '$' + earnings.toFixed(2)]].map(([label, value]) => <article key={label} className={panel}><p className="text-xs">{label}</p><strong className="text-plum break-words">{value}</strong></article>)}
+          </div>
+          <div className={panel}><h2 className="font-editorial text-2xl font-bold">Store sales</h2>
+            <SalesChart labels={['Recorded orders']} data={[sales]} label="Sales" />
+          </div>
+          <div className="grid sm:grid-cols-2 gap-4">
+            <section className={panel}><h2 className="font-editorial text-2xl font-bold">Recent orders</h2>
+              {vendorOrders.length ? vendorOrders.slice(0, 5).map(order => <p key={order.id}>{order.id} · {order.status}</p>) : <p>No vendor orders yet.</p>}
+            </section>
+            <section className={panel}><h2 className="font-editorial text-2xl font-bold">Product performance</h2>
+              {vendorProducts.length ? vendorProducts.slice(0, 5).map(product => <p key={product.id}>{product.name} · {vendorOrders.flatMap(order => order.items).filter(item => item.productId === product.id).reduce((sum, item) => sum + item.qty, 0)} units ordered</p>) : <p>No products yet.</p>}
+            </section>
+          </div>
+        </div>}
+        {tab === 'products' && <ProductWorkspace vendor={{ id: vendor.id, brand: vendor.id === 'v1' ? 'Lumière Botanica' : vendor.name }} products={vendorProducts} />}
+        {tab === 'orders' && <OrderManager orders={vendorOrders} />}
+        {tab === 'earnings' && <section className={panel}><h2 className="font-editorial text-2xl font-bold">Earnings and payouts</h2>
+          <p>Gross sales: ${sales.toFixed(2)}</p><p>Marketplace commission: {commission}%</p><p>Net earnings: ${earnings.toFixed(2)}</p>
+          <h3 className="font-semibold">Payout history</h3>
+          <p>Payouts are not connected to a settlement provider in this storefront demo.</p>
+        </section>}
+        {tab === 'profile' && <form className={panel + ' max-w-xl'} onSubmit={e => {
+          e.preventDefault();
+          const values = Object.fromEntries(new FormData(e.currentTarget));
+          dispatch(vendorSlice.actions.updateStoreProfile({ id: vendor.id === 'v1' ? undefined : vendor.id, profile: values }));
+          if (vendor.id === 'v1') dispatch(vendorSlice.actions.updateStoreProfile({ id: vendor.id, profile: { logo: values.logo, banner: values.banner, bankEnding: values.bankEnding } }));
+          dispatch(notificationSlice.actions.pushToast({ message: 'Store profile saved.' }));
+        }}>
+          <h2 className="font-editorial text-2xl font-bold">Store profile</h2>
+          <Field label="Store name" name="name" defaultValue={profile.name} required />
+          <Field label="Owner name" name="owner" defaultValue={profile.owner} required />
+          <Field label="Contact email" type="email" name="contactEmail" defaultValue={profile.contactEmail || profile.email} required />
+          <Field label="Store description"><textarea className={field} name="bio" defaultValue={profile.bio} /></Field>
+          <Field label="Store logo URL" type="url" name="logo" defaultValue={profile.logo} />
+          <Field label="Store banner URL" type="url" name="banner" defaultValue={profile.banner} />
+          {profile.logo && <img className="max-h-20 rounded-lg" src={profile.logo} alt="Store logo" />}
+          {profile.banner && <img className="max-h-32 rounded-lg" src={profile.banner} alt="Store banner" />}
+          <Field label="Bank account last four digits" name="bankEnding" inputMode="numeric" pattern="[0-9]{4}" defaultValue={profile.bankEnding} />
+          <button className={primary}>Save profile</button>
+        </form>}
+        {tab === 'notifications' && <section className={panel}><h2 className="font-editorial text-2xl font-bold">Notifications</h2>
+          <p>Application status: {vendor.status}</p>
+          {vendorProducts.filter(product => product.approval).map(product => <p key={product.id}>{product.name} · {product.approval}</p>)}
+        </section>}
+        {tab === 'settings' && <LocalPreferences storageKey={'vendor-settings-' + vendor.id} title="Vendor settings" fields={[['orderAlerts', 'Order alerts'], ['approvalAlerts', 'Product approval alerts']]} />}
+      </div>;
     };
 
     // =========================================================================
@@ -3610,7 +3634,7 @@ import Chart from 'chart.js/auto';
             <div className="text-xs uppercase tracking-widest text-mauve font-semibold mb-3">Departments</div>
             <div className="space-y-1.5 text-xs text-white/75">
               {['Skincare', 'Makeup', 'Fragrance', 'Haircare', 'Sunscreen'].map(c => (
-                <button key={c} onClick={() => navigate('/shop')} className="block hover:text-white">{c}</button>
+                <button key={c} onClick={() => navigate('/shop/' + encodeURIComponent(c))} className="block hover:text-white">{c}</button>
               ))}
             </div>
           </div>
@@ -3624,11 +3648,9 @@ import Chart from 'chart.js/auto';
             </div>
           </div>
           <div>
-            <div className="text-xs uppercase tracking-widest text-mauve font-semibold mb-3">Atelier &amp; Portals</div>
+            <div className="text-xs uppercase tracking-widest text-mauve font-semibold mb-3">Your Account</div>
             <div className="space-y-1.5 text-xs text-white/75">
               <button onClick={() => navigate('/account')} className="block hover:text-white">Customer Login</button>
-              <button onClick={() => navigate('/admin')} className="block hover:text-white">Admin Console</button>
-              <button onClick={() => navigate('/vendor')} className="block hover:text-white">Vendor Portal</button>
             </div>
           </div>
         </div>
@@ -3640,31 +3662,166 @@ import Chart from 'chart.js/auto';
 
     function App() {
       const { route, navigate } = useHashRouter();
+      const auth = useSelector(s => s.auth);
+      const vendors = useSelector(s => s.vendor.vendors);
+      const categories = useSelector(s => s.products.categories);
+      const dispatch = useDispatch();
+      const [vendorId, setVendorId] = useState(null);
+      const [admin, setAdmin] = useState(false);
+      const [apiState, setApiState] = useState({ loading: true, error: '' });
+      const isPanelRoute = /^\/(admin|vendor)(?:\/|$)/.test(route);
+
+      useEffect(() => {
+        let active = true;
+        Promise.all([
+          fetchAllPages('/products?per_page=50'),
+          api('/categories', { auth: false }).then(response => listData(response)),
+        ]).then(([productRows, categoryTree]) => {
+          if (!active) return;
+          const items = productRows.map(mapApiProduct);
+          const brands = [...new Set(items.map(item => item.brand).filter(Boolean))].map(name => ({ id: name, name, status: 'Active' }));
+          dispatch(productSlice.actions.replaceCatalog({ items, brands, categories: flattenCategories(categoryTree) }));
+          setApiState({ loading: false, error: '' });
+        }).catch(error => {
+          if (!active) return;
+          setApiState({ loading: false, error: error.message || 'Marketplace data could not be loaded.' });
+        });
+        return () => { active = false; };
+      }, [dispatch]);
+      const activeVendor = vendors.find(vendor => vendor.id === vendorId && vendor.status === 'Approved');
+      const application = vendors.find(vendor => vendor.id === loadLS('latest-application', null));
+      const matches = (a, b) => Boolean(a && b && a.toLowerCase().replaceAll(' ', '') === b.toLowerCase().replaceAll(' ', ''));
+
+      const registerCustomer = async ({ password, name, ...profile }) => {
+        try {
+          const [first_name, ...last] = String(name || '').trim().split(/\s+/);
+          const response = await api('/auth/register', { method: 'POST', auth: false, body: {
+            first_name, last_name: last.join(' '), email: profile.email, phone: profile.phone, password,
+          } });
+          if (response?.token) setToken('website', response.token);
+          return null;
+        } catch (error) { return error.message; }
+      };
+
+      const registerVendor = async ({ password, owner, businessName, businessAddress, businessCity, businessState, businessPostalCode, phone, email, taxNumber }) => {
+        try {
+          const [first_name, ...last] = String(owner || '').trim().split(/\s+/);
+          await api('/auth/vendor/register', { method: 'POST', auth: false, body: {
+            first_name, last_name: last.join(' '), email, phone, password,
+            business_name: businessName || name,
+            business_phone: phone,
+            tax_number: taxNumber,
+            address_line: businessAddress,
+            city: businessCity,
+            state: businessState,
+            postal_code: businessPostalCode,
+          } });
+          return null;
+        } catch (error) { return error.message; }
+      };
+
+      const handleApiLogin = async (panelName, identity, password, remember, action = 'login', token = '') => {
+        try {
+          if (action === 'recovery') {
+            await api('/auth/forgot-password', { method: 'POST', auth: false, body: { email: identity } });
+            return null;
+          }
+          if (action === 'reset') {
+            await api('/auth/reset-password', { method: 'POST', auth: false, body: { email: identity, token, password } });
+            return null;
+          }
+          const user = await apiLogin(identity, password, panelName);
+          if (panelName === 'website') {
+            dispatch(authSlice.actions.loginSuccess({ profile: {
+              ...user,
+              name: user.name || [user.first_name, user.last_name].filter(Boolean).join(' '),
+              email: user.email,
+            }, remember }));
+            const [addressResponse, cartResponse, wishlistResponse, orderResponse] = await Promise.all([
+              api('/addresses', { panel: 'website' }),
+              api('/cart', { panel: 'website' }),
+              api('/wishlist/ids', { panel: 'website' }),
+              api('/orders', { panel: 'website' }),
+            ]);
+            dispatch(authSlice.actions.setAddresses(listData(addressResponse).map(mapApiAddress)));
+            dispatch(cartSlice.actions.replaceCart(mapApiCart(cartResponse)));
+            dispatch(wishlistSlice.actions.replaceWishlist(listData(wishlistResponse).map(item => typeof item === 'object' ? item.id : item)));
+            dispatch(orderSlice.actions.replaceOrders(listData(orderResponse).map(mapApiOrder)));
+          }
+          if (panelName === 'admin') setAdmin(true);
+          if (panelName === 'vendor') setVendorId(user.vendor?.id || user.vendor_id || user.id);
+          return null;
+        } catch (error) { return error.message; }
+      };
+
+      const authScreen = (base, role, mode, login, register) => <AuthScreen key={route} role={role} mode={mode} go={page => navigate(base + '/' + page)} login={login} register={register} categories={categories} />;
 
       const renderRoute = () => {
         if (route === '/' || route === '') return <HomePage navigate={navigate} />;
         if (route === '/shop') return <ShopPage navigate={navigate} />;
-        if (route.startsWith('/product/')) return <ProductDetailPage productId={route.split('/product/')[1]} navigate={navigate} />;
+        if (route.startsWith('/shop/')) {
+          const category = [...categories, ...store.getState().products.items.filter(publiclyListed).flatMap(p => p.subCategories)]
+            .find(item => encodeURIComponent(item) === route.slice(6));
+          if (category) return <ShopPage key={route} navigate={navigate} category={category} />;
+        }
+        if (route.startsWith('/product/')) return <ProductDetailPage key={route} productId={route.split('/product/')[1]} navigate={navigate} />;
         if (route === '/features') return <BeautyStudioPage subTab="quiz" navigate={navigate} />;
         if (route.startsWith('/features/')) return <BeautyStudioPage subTab={route.split('/features/')[1]} navigate={navigate} />;
         if (route === '/cart') return <CartPage navigate={navigate} />;
         if (route === '/checkout') return <CheckoutPage navigate={navigate} />;
         if (route === '/order-success') return <OrderSuccessPage navigate={navigate} />;
-        if (route === '/account') return <AccountPage navigate={navigate} />;
-        if (route === '/wishlist') return <WishlistPage navigate={navigate} />;
-        if (route === '/admin') return <AdminPage />;
-        if (route === '/vendor') return <VendorPage />;
-        return <HomePage navigate={navigate} />;
+        if (route === '/wishlist') {
+          if (!auth.isAuthenticated || !getToken('website')) return authScreen('/account', 'Customer', 'login', async (identity, password, remember, action, token) => {
+            const failure = await handleApiLogin('website', identity, password, remember, action, token);
+            if (!failure && action === 'login') navigate('/wishlist');
+            return failure;
+          }, registerCustomer);
+          return <WishlistPage navigate={navigate} />;
+        }
+        if (/^\/account(?:\/|$)/.test(route)) {
+          const section = route.split('/')[2];
+          if (auth.isAuthenticated && getToken('website')) return <ApiAccountPage key={route} section={route.split('/').slice(2).join('/') || 'profile'} user={auth.user} navigate={navigate} logout={async () => { await apiLogout('website'); dispatch(authSlice.actions.logout()); dispatch(cartSlice.actions.replaceCart([])); dispatch(wishlistSlice.actions.replaceWishlist([])); navigate('/account/login'); }} />;
+          const mode = ['register', 'registered', 'forgot-password', 'reset-password', 'password-updated'].includes(section) ? section : 'login';
+          return authScreen('/account', 'Customer', mode, async (identity, password, remember, action, token) => {
+            const failure = await handleApiLogin('website', identity, password, remember, action, token);
+            if (!failure && action === 'login') navigate(section === 'orders' ? route : '/account');
+            return failure;
+          }, registerCustomer);
+        }
+        if (/^\/admin(?:\/|$)/.test(route)) {
+          if (admin && getToken('admin')) return <ApiAdminPage logout={async () => { await apiLogout('admin'); setAdmin(false); navigate('/admin/login'); }} />;
+          const section = route.split('/')[2];
+          const mode = ['forgot-password', 'reset-password', 'password-updated'].includes(section) ? section : 'login';
+          return authScreen('/admin', 'Admin', mode, async (identity, password, remember, action, token) => {
+            const failure = await handleApiLogin('admin', identity, password, remember, action, token);
+            if (!failure && action === 'login') navigate('/admin');
+            return failure;
+          });
+        }
+        if (/^\/vendor(?:\/|$)/.test(route)) {
+          const section = route.split('/')[2];
+          if (section === 'status') return <VendorStatus application={application} navigate={navigate} />;
+          if (getToken('vendor') && !section) return <ApiVendorPage logout={async () => { await apiLogout('vendor'); setVendorId(null); navigate('/vendor/login'); }} />;
+          const mode = ['register', 'registered', 'forgot-password', 'reset-password', 'password-updated'].includes(section) ? section : 'login';
+          return authScreen('/vendor', 'Vendor', mode, async (identity, password, remember, action, token) => {
+            const failure = await handleApiLogin('vendor', identity, password, remember, action, token);
+            if (!failure && action === 'login') navigate('/vendor');
+            return failure;
+          }, registerVendor);
+        }
+        return <div className="max-w-xl mx-auto p-8"><section className={panel}><h1 className="font-editorial text-3xl">Page unavailable</h1><button className={primary} onClick={() => navigate('/')}>Return home</button></section></div>;
       };
 
       return (
         <div className="min-h-screen flex flex-col">
-          <Header route={route} navigate={navigate} />
+          {!isPanelRoute && <Header route={route} navigate={navigate} />}
+          {!isPanelRoute && apiState.error && <div role="alert" className="border-y border-red-200 bg-red-50 px-4 py-3 text-center text-sm text-red-800">Marketplace API unavailable: {apiState.error}</div>}
+          {apiState.loading && <div role="status" className="sr-only">Loading live marketplace data…</div>}
           <main className="flex-1">{renderRoute()}</main>
-          <Footer navigate={navigate} />
-          <CartDrawer navigate={navigate} />
-          <QuickViewModal navigate={navigate} />
-          <ToastContainer />
+          {!isPanelRoute && <Footer navigate={navigate} />}
+          {!isPanelRoute && <CartDrawer navigate={navigate} />}
+          {!isPanelRoute && <QuickViewModal navigate={navigate} />}
+          {!isPanelRoute && <ToastContainer />}
         </div>
       );
     }

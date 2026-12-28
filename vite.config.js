@@ -13,6 +13,8 @@ export default defineConfig(({ mode }) => {
   return {
     // GitHub Pages serves this project from a repository subpath; Vercel serves it at the domain root.
     base: process.env.VERCEL ? '/' : '/glowerora/',
+    // Vercel proxies API requests through its own origin so the browser never hits the API's CORS restriction.
+    define: { __VERCEL__: JSON.stringify(Boolean(process.env.VERCEL)) },
     plugins: [react()],
     server: { proxy },
     preview: { proxy },

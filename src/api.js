@@ -6,7 +6,7 @@ if (!configuredOrigin) {
 
 const apiOrigin = new URL(configuredOrigin).origin;
 const localHost = ['localhost', '127.0.0.1', '::1'].includes(window.location.hostname);
-const apiBase = `${localHost ? '' : apiOrigin}/api/v1`;
+const apiBase = `${localHost || __VERCEL__ ? '' : apiOrigin}/api/v1`;
 const tokens = new Map();
 const tunnelHeaders = new URL(apiOrigin).hostname.endsWith('.ngrok-free.dev')
   ? { 'ngrok-skip-browser-warning': 'true' }

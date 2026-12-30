@@ -3643,6 +3643,71 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
     // =========================================================================
     // 16. FOOTER & MAIN APP SHELL
     // =========================================================================
+    const policyPages = [
+      {
+        path: '/privacy-policy', title: 'Privacy Policy', sections: [
+          ['Information we handle', 'When you create an account, shop, or request a return, we may handle your name, email address, phone number, delivery address, account details, orders, cart, wishlist, and product reviews. Beauty quiz answers may be used to show the recommendations you request.'],
+          ['How we use and share information', 'We use information to operate accounts, process orders, arrange delivery, handle returns and support requests, and maintain the store. Marketplace service providers help host and operate the website and API. Delivery and operational partners may receive information needed to fulfil an order.'],
+          ['Storage on your device', 'Aaros Cart stores some storefront state in your browser, including cart, wishlist, and beauty preference data. Clearing site data in your browser may remove this saved information. Account, address, and order information is handled by the marketplace services supporting the store.'],
+          ['Managing your information', 'Use your account to update profile details or manage saved addresses. You may contact us to request access, correction, or deletion of personal information. Some order and transaction records may need to be retained for legal, tax, or dispute-resolution purposes.'],
+        ],
+      },
+      {
+        path: '/shipping-policy', title: 'Shipping Policy', sections: [
+          ['Delivery address', 'Provide a complete street address, PIN code, and reachable phone number. Check your saved address before placing an order. Delivery availability depends on the destination and the products ordered.'],
+          ['Shipping charges', 'Any shipping charges, taxes, discounts, and the final amount payable are shown during checkout before you confirm the order.'],
+          ['Dispatch and delivery', 'Orders may be prepared or dispatched in separate shipments. Delivery estimates can change because of courier schedules, service availability, or local conditions. The available checkout payment method is shown when you place your order.'],
+          ['Tracking and delivery issues', 'Check your account orders for available status updates. If an order is delayed, marked delivered but missing, or has another delivery issue, contact Aaros Cart with your order number and the affected item.'],
+        ],
+      },
+      {
+        path: '/returns-and-refunds', title: 'Returns & Refunds', sections: [
+          ['Return eligibility', 'Return availability and eligibility can depend on the product and order status. Check the return option and instructions shown for the item in your account.'],
+          ['How to request a return', 'Sign in, open your orders, and use the return option shown for the eligible item. Include the reason for the request and follow the instructions provided after submission.'],
+          ['Damaged, faulty, or incorrect items', 'Describe the issue and identify the affected item and order. Keep the product and its packaging until the request has been reviewed, and follow the return instructions provided.'],
+          ['Review and refunds', 'Return requests are reviewed before the next steps are confirmed. Any approved refund method and timing will be communicated with the request outcome and may depend on the payment method and applicable requirements.'],
+        ],
+      },
+      {
+        path: '/terms-and-conditions', title: 'Terms & Conditions', sections: [
+          ['Using Aaros Cart', 'Use accurate account and delivery information, keep your sign-in details private, and use the store lawfully. You are responsible for activity carried out through your account.'],
+          ['Products and prices', 'Review the product description, seller, options, quantity, availability, charges, taxes, and final amount before placing an order. Product availability and delivery options may change.'],
+          ['Orders and payment', 'An order is subject to acceptance and availability. The payment methods available for an order are presented during checkout. Keep your order details for status updates, delivery, and support.'],
+          ['Reviews and content', 'Submit honest reviews based on your own experience. Do not post content you do not have permission to share, or include private contact, account, or payment details in public content.'],
+          ['Other policies', 'Our Privacy Policy, Shipping Policy, and Returns & Refunds page explain how information, delivery, and returns are handled. These terms do not limit rights you have under applicable law.'],
+        ],
+      },
+    ];
+
+    const PolicyPage = ({ policy }) => (
+      <article className="max-w-3xl mx-auto px-4 sm:px-8 py-10 space-y-7">
+        <div className="border-b border-mauve/40 pb-5">
+          <p className="text-[11px] uppercase tracking-[0.18em] text-plum font-semibold mb-2">Aaros Cart · Store information</p>
+          <h1 className="font-editorial text-4xl sm:text-5xl font-semibold">{policy.title}</h1>
+          <p className="mt-3 text-xs text-ink/55">Last updated: 30 December 2026</p>
+        </div>
+        <nav aria-label="Store policies" className="flex flex-wrap gap-x-5 gap-y-2 border-b border-mauve/30 pb-5 text-xs sm:text-sm">
+          {policyPages.map(({ path, title }) => <button key={path} onClick={() => navigate(path)} className={`hover:text-plum hover:underline ${policy.path === path ? 'font-semibold text-plum' : 'text-ink/65'}`}>{title}</button>)}
+        </nav>
+        {policy.sections.map(([heading, body]) => (
+          <section key={heading}>
+            <h2 className="font-semibold mb-2 text-ink">{heading}</h2>
+            <p className="text-sm leading-6 text-ink/75">{body}</p>
+          </section>
+        ))}
+        {(policy.path === '/shipping-policy' || policy.path === '/returns-and-refunds') && <button className="text-sm underline text-plum" onClick={() => navigate('/account/orders')}>View your orders</button>}
+        <section className="border-t border-mauve/35 pt-5 space-y-2">
+          <h2 className="font-semibold text-ink">Contact Aaros Cart</h2>
+          <p className="text-sm text-ink/70">For questions about this policy or an order, contact the registered business:</p>
+          <address className="not-italic text-xs leading-relaxed text-ink/70 space-y-1">
+            <p className="font-semibold text-ink">AAROS FRAGRANCES PRIVATE LIMITED</p>
+            <p>Office No. 343, Sector 17, Big Splash, Vashi, Navi Mumbai, Thane, Maharashtra 400703, India</p>
+            <p>GSTIN: <span className="text-ink tracking-wider">27AATCA9643B1ZE</span></p>
+          </address>
+        </section>
+      </article>
+    );
+
     const Footer = ({ navigate }) => (
       <footer className="bg-ink text-white mt-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-14 grid sm:grid-cols-2 lg:grid-cols-4 gap-8">
@@ -3679,6 +3744,7 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
             <div className="text-xs uppercase tracking-widest text-mauve font-semibold mb-3">Your Account</div>
             <div className="space-y-1.5 text-xs text-white/75">
               <button onClick={() => navigate('/account')} className="block hover:text-white">Customer Login</button>
+              {policyPages.map(({ path, title }) => <button key={path} onClick={() => navigate(path)} className="block hover:text-white">{title}</button>)}
             </div>
           </div>
         </div>
@@ -3786,6 +3852,8 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
 
       const renderRoute = () => {
         if (route === '/' || route === '') return <HomePage navigate={navigate} loading={apiState.loading} />;
+        const policy = policyPages.find(page => page.path === route || (page.path === '/privacy-policy' && route === '/privacy'));
+        if (policy) return <PolicyPage policy={policy} />;
         if (route === '/shop') return <ShopPage navigate={navigate} />;
         if (route.startsWith('/shop/')) {
           const category = [...categories, ...store.getState().products.items.filter(publiclyListed).flatMap(p => p.subCategories)]

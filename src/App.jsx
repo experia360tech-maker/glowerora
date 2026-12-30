@@ -133,6 +133,8 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
     };
 
     // =========================================================================
+    const SKIN_CONCERNS = ['Dryness', 'Acne-Prone Skin', 'Dullness', 'Fine Lines', 'Sensitivity', 'Hyperpigmentation', 'Frizz & Damage', 'Sun Protection'];
+    const SKIN_TYPES = ['All Skin Types', 'Dry', 'Oily', 'Combination', 'Sensitive', 'Normal'];
     const INGREDIENTS_DB = [
       { name: 'Niacinamide', benefit: 'Refines pores, balances oil, and brightens uneven tone', concentration: '5% - 10%', bestFor: 'Acne-Prone Skin, Dullness' },
       { name: 'Hyaluronic Acid', benefit: 'Multi-molecular hydration that plumps fine dehydration lines', concentration: '2% Multi-Weight', bestFor: 'Dryness, Fine Lines' },
@@ -1441,9 +1443,12 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
       const banners = useSelector(s => s.vendor.banners);
       const [newsletterEmail, setNewsletterEmail] = useState('');
 
-      const newArrivals = products.filter(p => p.isNew).slice(0, 4);
-      const bestSellers = products.filter(p => p.isBestSeller).slice(0, 4);
-      const trending = products.filter(p => p.isTrending).slice(0, 4);
+      const availableHomepageProducts = products
+        .filter(p => p.active !== false && p.stock > 0)
+        .filter((product, index, items) => items.findIndex(candidate => candidate.id === product.id) === index);
+      const newArrivals = availableHomepageProducts.slice(0, 4);
+      const bestSellers = availableHomepageProducts.slice(4, 8);
+      const trending = availableHomepageProducts.slice(8, 12);
       const luxurySkincare = products.filter(p => p.category === 'Skincare' || p.subCategories.includes('Face care')).slice(0, 4);
       const makeupCols = products.filter(p => p.category === 'Makeup' || p.category === 'Lip care').slice(0, 4);
       const editorsPicks = products.filter(p => p.isEditorsPick).slice(0, 3);

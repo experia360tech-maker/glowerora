@@ -1,8 +1,10 @@
-import { useState, useEffect, useMemo, useRef, createContext, useContext } from 'react';
+import { useState, useEffect, useMemo, useRef, createContext, useContext, lazy, Suspense } from 'react';
 import { AuthScreen, Field, PasswordFields, ProductEditor, field, panel, primary, secondary } from './AuditUI';
-import Chart from 'chart.js/auto';
 import { api, getToken, listData, login as apiLogin, logout as apiLogout, setToken, unwrap } from './api';
-import { ApiAccountPage, ApiAdminPage, ApiVendorPage } from './MarketplacePortals';
+const ApiAccountPage = lazy(() => import('./MarketplacePortals').then(module => ({ default: module.ApiAccountPage })));
+const ApiAdminPage = lazy(() => import('./MarketplacePortals').then(module => ({ default: module.ApiAdminPage })));
+const ApiVendorPage = lazy(() => import('./MarketplacePortals').then(module => ({ default: module.ApiVendorPage })));
+const PortalLoading = () => <div role="status" className="min-h-40 grid place-items-center text-sm text-ink/60">Loading your workspace…</div>;
 
 // Self-contained Redux Toolkit + React-Redux Engine (configureStore, createSlice, createAsyncThunk, Provider, useSelector, useDispatch)
     const StoreContext = createContext(null);
@@ -736,13 +738,13 @@ import { ApiAccountPage, ApiAdminPage, ApiVendorPage } from './MarketplacePortal
       ...flattenCategories(category?.children || category?.subcategories || [])
     ]).filter(Boolean);
 
-    const fetchAllPages = async path => {
-      const first = await api(path, { auth: false });
+    const fetchAllPages = async (path, signal) => {
+      const first = await api(path, { auth: false, signal });
       const entries = listData(first);
       const lastPage = Number(first?.meta?.last_page || 1);
       if (lastPage <= 1) return entries;
       const pages = await Promise.all(Array.from({ length: lastPage - 1 }, (_, index) =>
-        api(`${path}${path.includes('?') ? '&' : '?'}page=${index + 2}`, { auth: false })
+        api(`${path}${path.includes('?') ? '&' : '?'}page=${index + 2}`, { auth: false, signal })
       ));
       return [...entries, ...pages.flatMap(listData)];
     };
@@ -891,7 +893,7 @@ import { ApiAccountPage, ApiAdminPage, ApiVendorPage } from './MarketplacePortal
             className="group bg-white rounded-2xl border border-blush p-4 flex flex-col sm:flex-row gap-5 hover:shadow-soft transition cursor-pointer"
           >
             <div className="relative w-full sm:w-44 h-44 rounded-xl overflow-hidden bg-blush/40 shrink-0">
-              <img src={imgSrc} alt={product.name} className="w-full h-full object-cover transition duration-500 group-hover:scale-105" />
+              <img src={imgSrc} alt={product.name} loading="lazy" decoding="async" className="w-full h-full object-cover transition duration-500 group-hover:scale-105" />
               {discountPct > 0 && (
                 <span className="absolute top-2.5 left-2.5 bg-plum text-white text-[10px] font-semibold px-2 py-0.5 rounded-full">-{discountPct}%</span>
               )}
@@ -955,7 +957,7 @@ import { ApiAccountPage, ApiAdminPage, ApiVendorPage } from './MarketplacePortal
           className="group bg-white rounded-2xl border border-blush/90 overflow-hidden hover:shadow-soft transition-all duration-300 cursor-pointer flex flex-col"
         >
           <div className="relative aspect-square bg-blush/30 overflow-hidden">
-            <img src={imgSrc} alt={product.name} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+            <img src={imgSrc} alt={product.name} loading="lazy" decoding="async" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
             <div className="absolute top-3 left-3 flex flex-col gap-1.5">
               {product.isNew && <span className="bg-ink text-white text-[10px] uppercase tracking-wider px-2.5 py-0.5 rounded-full">New</span>}
               {discountPct > 0 && <span className="bg-plum text-white text-[10px] font-semibold px-2.5 py-0.5 rounded-full">Save {discountPct}%</span>}
@@ -1722,6 +1724,8 @@ import { ApiAccountPage, ApiAdminPage, ApiVendorPage } from './MarketplacePortal
       const filters = useSelector(s => s.filters);
       const [remoteRows, setRemoteRows] = useState(null);
       const [catalogError, setCatalogError] = useState('');
+      const [page, setPage] = useState(1);
+      const pageSize = 24;
       useEffect(() => {
         if (category) {
           dispatch(filterSlice.actions.resetFilters());
@@ -1739,11 +1743,12 @@ import { ApiAccountPage, ApiAdminPage, ApiVendorPage } from './MarketplacePortal
         else if (filters.sortBy === 'price-desc') params.set('sort', 'price_desc');
         else if (filters.sortBy === 'rating') params.set('sort', 'rating');
         else if (filters.sortBy === 'name') params.set('sort', 'name');
+        const controller = new AbortController();
         const timer = setTimeout(() => {
-          fetchAllPages(`/products?${params}`).then(rows => { setRemoteRows(rows.map(mapApiProduct)); setCatalogError(''); })
-            .catch(error => { setRemoteRows([]); setCatalogError(error.message); });
+          fetchAllPages(`/products?${params}`, controller.signal).then(rows => { if (!controller.signal.aborted) { setRemoteRows(rows.map(mapApiProduct)); setCatalogError(''); } })
+            .catch(error => { if (!controller.signal.aborted) { setRemoteRows([]); setCatalogError(error.message); } });
         }, 180);
-        return () => clearTimeout(timer);
+        return () => { clearTimeout(timer); controller.abort(); };
       }, [filters.search, filters.category, filters.maxPrice, filters.minRating, filters.sortBy]);
 
       const filtered = useMemo(() => {
@@ -1771,6 +1776,9 @@ import { ApiAccountPage, ApiAdminPage, ApiVendorPage } from './MarketplacePortal
         else if (filters.sortBy === 'discount') list.sort((a, b) => (b.originalPrice - b.price) - (a.originalPrice - a.price));
         return list;
       }, [products, remoteRows, filters]);
+      useEffect(() => setPage(1), [filters.search, filters.category, filters.brand, filters.concern, filters.skinType, filters.ingredient, filters.minRating, filters.discountOnly, filters.size, filters.color, filters.maxPrice, filters.sortBy, filters.viewMode]);
+      const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
+      const visibleProducts = filtered.slice((page - 1) * pageSize, page * pageSize);
 
       return (
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 fade-in">
@@ -1948,13 +1956,18 @@ import { ApiAccountPage, ApiAdminPage, ApiVendorPage } from './MarketplacePortal
                 </div>
               ) : filters.viewMode === 'list' ? (
                 <div className="space-y-4">
-                  {filtered.map(p => <ProductCard key={p.id} product={p} navigate={navigate} listMode />)}
+                  {visibleProducts.map(p => <ProductCard key={p.id} product={p} navigate={navigate} listMode />)}
                 </div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
-                  {filtered.map(p => <ProductCard key={p.id} product={p} navigate={navigate} />)}
+                  {visibleProducts.map(p => <ProductCard key={p.id} product={p} navigate={navigate} />)}
                 </div>
               )}
+              {filtered.length > pageSize && <nav aria-label="Product pages" className="mt-8 flex flex-wrap items-center justify-center gap-2">
+                <button className="px-4 py-2 rounded-full border border-blush text-xs disabled:opacity-50" disabled={page === 1} onClick={() => { setPage(value => value - 1); document.querySelector('main')?.scrollIntoView({ behavior: 'smooth' }); }}>Previous</button>
+                <span aria-live="polite" className="px-2 text-xs text-ink/70">Page {page} of {pageCount}</span>
+                <button className="px-4 py-2 rounded-full border border-blush text-xs disabled:opacity-50" disabled={page === pageCount} onClick={() => { setPage(value => value + 1); document.querySelector('main')?.scrollIntoView({ behavior: 'smooth' }); }}>Next</button>
+              </nav>}
             </div>
           </div>
         </div>
@@ -3057,8 +3070,11 @@ import { ApiAccountPage, ApiAdminPage, ApiVendorPage } from './MarketplacePortal
     const SalesChart = ({ labels, data, label }) => {
       const canvasRef = useRef(null);
       useEffect(() => {
-        if (!canvasRef.current || !Chart) return;
-        const chart = new Chart(canvasRef.current, {
+        let chart;
+        let active = true;
+        import('chart.js/auto').then(({ default: Chart }) => {
+          if (!active || !canvasRef.current) return;
+          chart = new Chart(canvasRef.current, {
           type: 'line',
           data: {
             labels,
@@ -3077,8 +3093,9 @@ import { ApiAccountPage, ApiAdminPage, ApiVendorPage } from './MarketplacePortal
             plugins: { legend: { display: false } },
             scales: { y: { beginAtZero: true } }
           }
+          });
         });
-        return () => chart.destroy();
+        return () => { active = false; chart?.destroy(); };
       }, [labels, data, label]);
 
       return (
@@ -3780,7 +3797,7 @@ import { ApiAccountPage, ApiAdminPage, ApiVendorPage } from './MarketplacePortal
         }
         if (/^\/account(?:\/|$)/.test(route)) {
           const section = route.split('/')[2];
-          if (auth.isAuthenticated && getToken('website')) return <ApiAccountPage key={route} section={route.split('/').slice(2).join('/') || 'profile'} user={auth.user} navigate={navigate} logout={async () => { await apiLogout('website'); dispatch(authSlice.actions.logout()); dispatch(cartSlice.actions.replaceCart([])); dispatch(wishlistSlice.actions.replaceWishlist([])); navigate('/account/login'); }} />;
+          if (auth.isAuthenticated && getToken('website')) return <Suspense fallback={<PortalLoading />}><ApiAccountPage key={route} section={route.split('/').slice(2).join('/') || 'profile'} user={auth.user} navigate={navigate} logout={async () => { await apiLogout('website'); dispatch(authSlice.actions.logout()); dispatch(cartSlice.actions.replaceCart([])); dispatch(wishlistSlice.actions.replaceWishlist([])); navigate('/account/login'); }} /></Suspense>;
           const mode = ['register', 'registered', 'forgot-password', 'reset-password', 'password-updated'].includes(section) ? section : 'login';
           return authScreen('/account', 'Customer', mode, async (identity, password, remember, action, token) => {
             const failure = await handleApiLogin('website', identity, password, remember, action, token);
@@ -3789,7 +3806,7 @@ import { ApiAccountPage, ApiAdminPage, ApiVendorPage } from './MarketplacePortal
           }, registerCustomer);
         }
         if (/^\/admin(?:\/|$)/.test(route)) {
-          if (admin && getToken('admin')) return <ApiAdminPage logout={async () => { await apiLogout('admin'); setAdmin(false); navigate('/'); }} />;
+          if (admin && getToken('admin')) return <Suspense fallback={<PortalLoading />}><ApiAdminPage logout={async () => { await apiLogout('admin'); setAdmin(false); navigate('/'); }} /></Suspense>;
           const section = route.split('/')[2];
           const mode = ['forgot-password', 'reset-password', 'password-updated'].includes(section) ? section : 'login';
           return authScreen('/admin', 'Admin', mode, async (identity, password, remember, action, token) => {
@@ -3801,7 +3818,7 @@ import { ApiAccountPage, ApiAdminPage, ApiVendorPage } from './MarketplacePortal
         if (/^\/vendor(?:\/|$)/.test(route)) {
           const section = route.split('/')[2];
           if (section === 'status') return <VendorStatus application={application} navigate={navigate} />;
-          if (getToken('vendor') && !section) return <ApiVendorPage logout={async () => { await apiLogout('vendor'); setVendorId(null); navigate('/'); }} />;
+          if (getToken('vendor') && !section) return <Suspense fallback={<PortalLoading />}><ApiVendorPage logout={async () => { await apiLogout('vendor'); setVendorId(null); navigate('/'); }} /></Suspense>;
           const mode = ['register', 'registered', 'forgot-password', 'reset-password', 'password-updated'].includes(section) ? section : 'login';
           return authScreen('/vendor', 'Vendor', mode, async (identity, password, remember, action, token) => {
             const failure = await handleApiLogin('vendor', identity, password, remember, action, token);

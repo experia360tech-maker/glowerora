@@ -6,9 +6,10 @@ export const secondary = 'px-4 py-2 rounded-full border border-blush text-plum t
 export const field = 'block w-full min-w-0 px-3 py-2 rounded-xl bg-blush/40 text-sm';
 
 export function Field({ label, children, ...props }) {
+  const required = Boolean(props.required || children?.props?.required);
   return <label className="block min-w-0 space-y-1 text-xs font-medium">
-    <span>{label}</span>
-    {children || <input className={field} {...props} />}
+    <span>{label}{required && <> <span className="text-red-600" aria-hidden="true">*</span><span className="sr-only"> (required)</span></>}</span>
+    {children || <input className={field} aria-required={required || undefined} {...props} />}
   </label>;
 }
 
@@ -87,6 +88,7 @@ export function AuthScreen({ role, mode, go, login, register, categories = [] })
           {signup && <label className="flex gap-2 text-xs"><input name="terms" type="checkbox" required /> I accept the terms and conditions for this demo.</label>}
           {mode === 'login' && customer && <label className="flex gap-2 text-xs"><input name="remember" type="checkbox" /> Remember me</label>}
           {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+          <p className="text-[11px] text-ink/60">Fields marked with <span className="text-red-600">*</span> are required.</p>
           <button className={primary}>{signup ? 'Submit registration' : reset ? 'Reset password' : recovery ? 'Continue to demo reset' : 'Sign in'}</button>
         </form>}
       <nav className="flex flex-wrap gap-2" aria-label={role + ' account'}>
@@ -164,6 +166,7 @@ export function ProductEditor({ product, categories, brands, save, cancel }) {
     <Field label="Description"><textarea name="description" className={field} defaultValue={product?.description} required /></Field>
     <Field label="Product images" name="images" type="file" accept="image/*" multiple />
     {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+    <p className="text-[11px] text-ink/60">Fields marked with <span className="text-red-600">*</span> are required.</p>
     <div className="flex gap-2"><button className={primary} disabled={reading}>{reading ? 'Reading images…' : 'Save product'}</button>
     {cancel && <button type="button" className={secondary} onClick={cancel}>Cancel</button>}</div>
   </form>;

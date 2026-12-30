@@ -540,7 +540,7 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
         vendors: [],
         coupons: [],
         banners: loadLS('banners', {
-          announcement: 'WINTER ATELIER EDIT · Complimentary Luxury Mini Serum on orders $120+ · Use code GLOW20 for 20% off',
+          announcement: 'WINTER ATELIER EDIT · Complimentary Luxury Mini Serum on orders ₹120+ · Use code GLOW20 for 20% off',
           heroTitle: 'The Winter Luminosity Ritual',
           heroSubtitle: 'Cold-pressed botanical actives, cashmere-velvet pigments, and barrier-first science crafted for radiant skin.'
         })
@@ -918,8 +918,8 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
               </div>
               <div className="flex items-center justify-between mt-4 pt-3 border-t border-blush">
                 <div className="flex items-baseline gap-2">
-                  <span className="text-lg font-semibold text-ink">${product.price}</span>
-                  {discountPct > 0 && <span className="text-xs line-through text-ink/40">${product.originalPrice}</span>}
+                  <span className="text-lg font-semibold text-ink">₹{product.price}</span>
+                  {discountPct > 0 && <span className="text-xs line-through text-ink/40">₹{product.originalPrice}</span>}
                 </div>
                 <div className="flex items-center gap-2">
                   <button
@@ -997,7 +997,7 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
                 onClick={handleAdd}
                 className="w-full py-2.5 rounded-full bg-plum/95 hover:bg-plum text-white text-xs font-medium tracking-wider uppercase backdrop-blur-sm shadow-md transition"
               >
-                Quick Add · ${product.price}
+                Quick Add · ₹{product.price}
               </button>
             </div>
           </div>
@@ -1020,8 +1020,8 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
             </div>
             <div className="flex items-center justify-between mt-3 pt-2.5 border-t border-blush/70">
               <div className="flex items-baseline gap-2">
-                <span className="font-semibold text-ink">${product.price}</span>
-                {discountPct > 0 && <span className="text-xs line-through text-ink/40">${product.originalPrice}</span>}
+                <span className="font-semibold text-ink">₹{product.price}</span>
+                {discountPct > 0 && <span className="text-xs line-through text-ink/40">₹{product.originalPrice}</span>}
               </div>
               <span className="text-[11px] text-ink/50">{product.category}</span>
             </div>
@@ -1064,8 +1064,8 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
                 </div>
                 <h2 className="font-editorial text-2xl font-bold mt-1">{product.name}</h2>
                 <div className="flex items-center gap-3 mt-2">
-                  <span className="text-xl font-semibold text-plum">${product.price}</span>
-                  {product.originalPrice > product.price && <span className="text-sm line-through text-ink/40">${product.originalPrice}</span>}
+                  <span className="text-xl font-semibold text-plum">₹{product.price}</span>
+                  {product.originalPrice > product.price && <span className="text-sm line-through text-ink/40">₹{product.originalPrice}</span>}
                   <span className="text-xs flex items-center gap-1 ml-auto"><Icon name="star" className="w-3.5 h-3.5 text-plum" filled /> {product.rating} ({product.reviewsCount})</span>
                 </div>
                 <p className="text-sm text-ink/75 mt-3 leading-relaxed">{product.description}</p>
@@ -1113,7 +1113,7 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
                   }}
                   className="w-full py-3 rounded-full bg-plum hover:bg-plum-dark text-white text-sm font-medium transition"
                 >
-                  Add to Bag — ${product.price}
+                  Add to Bag — ₹{product.price}
                 </button>
                 <button
                   onClick={() => {
@@ -1259,7 +1259,7 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
                             <img src={s.images[0]} alt={s.name} className="w-9 h-9 rounded-lg object-cover" />
                             <div className="flex-1 min-w-0">
                               <div className="text-xs font-medium truncate">{s.name}</div>
-                              <div className="text-[11px] text-ink/60">{s.brand} · ${s.price}</div>
+                              <div className="text-[11px] text-ink/60">{s.brand} · ₹{s.price}</div>
                             </div>
                           </button>
                         ))}
@@ -1369,7 +1369,7 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
                           <span className="text-xs font-medium w-4 text-center">{item.qty}</span>
                           <button onClick={() => setRemoteCartQuantity(item, item.qty + 1, dispatch)}><Icon name="plus" className="w-3 h-3" /></button>
                         </div>
-                        <span className="text-sm font-semibold">${item.price * item.qty}</span>
+                        <span className="text-sm font-semibold">₹{item.price * item.qty}</span>
                       </div>
                     </div>
                     <button onClick={() => setRemoteCartQuantity(item, 0, dispatch)} className="text-ink/40 hover:text-plum self-start">
@@ -1384,17 +1384,17 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
               <div className="p-5 bg-white border-t border-blush space-y-3">
                 <div className="flex justify-between text-sm">
                   <span className="text-ink/70">Subtotal</span>
-                  <span className="font-medium">${subtotal}</span>
+                  <span className="font-medium">₹{subtotal}</span>
                 </div>
                 {discountAmt > 0 && (
                   <div className="flex justify-between text-sm text-plum font-medium">
                     <span>Savings ({totalDiscountPct}%)</span>
-                    <span>-${discountAmt}</span>
+                    <span>-₹{discountAmt}</span>
                   </div>
                 )}
                 <div className="flex justify-between text-base font-semibold pt-2 border-t border-blush">
                   <span>Estimated Total</span>
-                  <span>${finalTotal}</span>
+                  <span>₹{finalTotal}</span>
                 </div>
                 <div className="grid grid-cols-2 gap-2.5 pt-2">
                   <button
@@ -1557,7 +1557,7 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
                     <div key={p.id} onClick={() => navigate(`/product/${p.slug || p.id}`)} className="bg-white rounded-2xl p-3 cursor-pointer hover:shadow-soft transition">
                       <img src={p.images[0]} alt={p.name} className="w-full h-28 object-cover rounded-xl" />
                       <div className="text-xs font-semibold mt-2 truncate">{p.name}</div>
-                      <div className="text-xs text-plum font-medium">${p.price}</div>
+                      <div className="text-xs text-plum font-medium">₹{p.price}</div>
                     </div>
                   ))}
                 </div>
@@ -1580,7 +1580,7 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
                     <div key={p.id} onClick={() => navigate(`/product/${p.slug || p.id}`)} className="bg-white/10 rounded-2xl p-3 cursor-pointer hover:bg-white/15 transition">
                       <img src={p.images[0]} alt={p.name} className="w-full h-28 object-cover rounded-xl" />
                       <div className="text-xs font-semibold mt-2 truncate">{p.name}</div>
-                      <div className="text-xs text-mauve font-medium">${p.price}</div>
+                      <div className="text-xs text-mauve font-medium">₹{p.price}</div>
                     </div>
                   ))}
                 </div>
@@ -1876,7 +1876,7 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
                 <div>
                   <label className="text-xs font-medium flex justify-between mb-1">
                     <span>Max Price</span>
-                    <span className="text-plum font-semibold">${filters.maxPrice}</span>
+                    <span className="text-plum font-semibold">₹{filters.maxPrice}</span>
                   </label>
                   <input
                     type="range" min="30" max="250" step="5"
@@ -2063,8 +2063,8 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
                 </div>
                 <h1 className="font-editorial text-4xl font-bold mt-2">{product.name}</h1>
                 <div className="flex items-baseline gap-3 mt-3">
-                  <span className="text-2xl font-bold text-plum">${product.price}</span>
-                  {product.originalPrice > product.price && <span className="text-base line-through text-ink/40">${product.originalPrice}</span>}
+                  <span className="text-2xl font-bold text-plum">₹{product.price}</span>
+                  {product.originalPrice > product.price && <span className="text-base line-through text-ink/40">₹{product.originalPrice}</span>}
                   <span className="text-xs text-ink/60 ml-auto">{product.stock > 0 ? `${product.stock} in stock` : 'Out of stock'}</span>
                 </div>
               </div>
@@ -2126,7 +2126,7 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
                   }}
                   className="flex-1 min-w-[160px] py-3.5 rounded-full bg-plum hover:bg-plum-dark text-white text-xs font-semibold uppercase tracking-widest transition"
                 >
-                  Add to Bag — ${product.price * qty}
+                  Add to Bag — ₹{product.price * qty}
                 </button>
                 <button
                   onClick={handleBuyNow}
@@ -2436,7 +2436,7 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
                               onChange={e => dispatch(routineSlice.actions.setRoutineSlot({ period: period.key, slot, productId: e.target.value }))}
                               className="w-full bg-transparent text-sm font-medium focus:outline-none mt-0.5"
                             >
-                              {products.map(p => <option key={p.id} value={p.id}>{p.name} (${p.price})</option>)}
+                              {products.map(p => <option key={p.id} value={p.id}>{p.name} (₹{p.price})</option>)}
                             </select>
                           </div>
                         </div>
@@ -2540,7 +2540,7 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
                           }}
                           className="mt-2 text-xs text-plum font-semibold underline"
                         >
-                          Add Shade (${p.price})
+                          Add Shade (₹{p.price})
                         </button>
                       </div>
                     </div>
@@ -2566,7 +2566,7 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
                       <div className="flex-1 min-w-0">
                         <div className="text-xs text-plum font-semibold">{p.brand}</div>
                         <div className="text-sm font-bold truncate">{p.name}</div>
-                        <div className="text-xs font-medium mt-0.5">${p.price}</div>
+                        <div className="text-xs font-medium mt-0.5">₹{p.price}</div>
                       </div>
                       <span className={`w-6 h-6 rounded-full flex items-center justify-center ${selected ? 'bg-plum text-white' : 'border border-mauve'}`}>
                         {selected && <Icon name="check" className="w-3.5 h-3.5" />}
@@ -2580,12 +2580,12 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
                 <p className="text-xs text-ink/70">Select 3 items for 15% off, or 4+ items for 20% off.</p>
                 <div className="space-y-2 text-xs border-y border-blush py-3">
                   {bundleProducts.map(p => (
-                    <div key={p.id} className="flex justify-between"><span>{p.name}</span><span>${p.price}</span></div>
+                    <div key={p.id} className="flex justify-between"><span>{p.name}</span><span>₹{p.price}</span></div>
                   ))}
                 </div>
-                <div className="flex justify-between text-sm"><span>Subtotal</span><span>${bundleSubtotal}</span></div>
-                <div className="flex justify-between text-sm text-plum font-semibold"><span>Bundle Tier ({bundleDiscount}% off)</span><span>-${bundleSubtotal - bundleTotal}</span></div>
-                <div className="flex justify-between text-lg font-bold"><span>Bundle Price</span><span>${bundleTotal}</span></div>
+                <div className="flex justify-between text-sm"><span>Subtotal</span><span>₹{bundleSubtotal}</span></div>
+                <div className="flex justify-between text-sm text-plum font-semibold"><span>Bundle Tier ({bundleDiscount}% off)</span><span>-₹{bundleSubtotal - bundleTotal}</span></div>
+                <div className="flex justify-between text-lg font-bold"><span>Bundle Price</span><span>₹{bundleTotal}</span></div>
                 <button
                   disabled={bundleIds.length < 2}
                   onClick={() => {
@@ -2615,9 +2615,9 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
                     <option>Fragrance Collector</option>
                   </select>
                   <select value={giftBudget} onChange={e => setGiftBudget(Number(e.target.value))} className="px-4 py-2 rounded-full bg-blush/50 text-xs font-medium">
-                    <option value={75}>Under $75</option>
-                    <option value={120}>Under $120</option>
-                    <option value={200}>Up to $200</option>
+                    <option value={75}>Under ₹75</option>
+                    <option value={120}>Under ₹120</option>
+                    <option value={200}>Up to ₹200</option>
                   </select>
                 </div>
               </div>
@@ -2650,7 +2650,7 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
                   </thead>
                   <tbody className="divide-y divide-blush/70">
                     <tr><td className="py-3 font-medium">Brand</td>{products.filter(p => compareIds.includes(p.id)).map(p => <td key={p.id} className="px-4">{p.brand}</td>)}</tr>
-                    <tr><td className="py-3 font-medium">Price</td>{products.filter(p => compareIds.includes(p.id)).map(p => <td key={p.id} className="px-4 font-semibold text-plum">${p.price}</td>)}</tr>
+                    <tr><td className="py-3 font-medium">Price</td>{products.filter(p => compareIds.includes(p.id)).map(p => <td key={p.id} className="px-4 font-semibold text-plum">₹{p.price}</td>)}</tr>
                     <tr><td className="py-3 font-medium">Rating</td>{products.filter(p => compareIds.includes(p.id)).map(p => <td key={p.id} className="px-4">{p.rating} ★ ({p.reviewsCount})</td>)}</tr>
                     <tr><td className="py-3 font-medium">Key Actives</td>{products.filter(p => compareIds.includes(p.id)).map(p => <td key={p.id} className="px-4">{p.ingredients.join(', ') || '—'}</td>)}</tr>
                     <tr><td className="py-3 font-medium">Concerns</td>{products.filter(p => compareIds.includes(p.id)).map(p => <td key={p.id} className="px-4">{p.concerns.join(', ')}</td>)}</tr>
@@ -2728,7 +2728,7 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
                       <span className="text-sm w-5 text-center">{item.qty}</span>
                           <button onClick={() => setRemoteCartQuantity(item, item.qty + 1, dispatch)}><Icon name="plus" className="w-3.5 h-3.5" /></button>
                     </div>
-                    <div className="font-bold w-16 text-right">${item.price * item.qty}</div>
+                    <div className="font-bold w-16 text-right">₹{item.price * item.qty}</div>
                     <button onClick={() => setRemoteCartQuantity(item, 0, dispatch)} className="text-ink/40 hover:text-plum"><Icon name="trash" className="w-4 h-4" /></button>
                   </div>
                 ))}
@@ -2740,10 +2740,10 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
                   <button type="submit" className="px-4 py-2 rounded-full bg-ink text-white text-xs font-medium">Apply</button>
                 </form>
                 <div className="space-y-2 text-sm pt-2 border-t border-blush">
-                  <div className="flex justify-between"><span>Subtotal</span><span>${subtotal}</span></div>
-                  {savings > 0 && <div className="flex justify-between text-plum font-medium"><span>Discount ({pct}%)</span><span>-${savings}</span></div>}
+                  <div className="flex justify-between"><span>Subtotal</span><span>₹{subtotal}</span></div>
+                  {savings > 0 && <div className="flex justify-between text-plum font-medium"><span>Discount ({pct}%)</span><span>-₹{savings}</span></div>}
                   <div className="flex justify-between"><span>Complimentary Shipping</span><span>Free</span></div>
-                  <div className="flex justify-between text-lg font-bold pt-2 border-t border-blush"><span>Total</span><span>${total}</span></div>
+                  <div className="flex justify-between text-lg font-bold pt-2 border-t border-blush"><span>Total</span><span>₹{total}</span></div>
                 </div>
                 <button onClick={() => navigate('/checkout')} className="w-full py-3.5 rounded-full bg-plum text-white text-xs font-semibold uppercase tracking-widest">
                   Proceed to Checkout
@@ -2831,13 +2831,13 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
                 {items.map(i => (
                   <div key={i.key} className="flex justify-between">
                     <span>{i.qty}× {i.name}</span>
-                    <span className="font-medium">${i.price * i.qty}</span>
+                    <span className="font-medium">₹{i.price * i.qty}</span>
                   </div>
                 ))}
               </div>
               <div className="flex justify-between text-lg font-bold pt-3 border-t border-blush">
                 <span>Total Due</span>
-                <span className="text-plum">{quote ? `$${total.toFixed(2)}` : 'Preview required'}</span>
+                <span className="text-plum">{quote ? `₹${total.toFixed(2)}` : 'Preview required'}</span>
               </div>
               {quote && <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-words text-xs text-ink/70">{JSON.stringify(quoteData.summary || {}, null, 2)}</pre>}
               {checkoutError && <p role="alert" className="text-sm text-red-700">{checkoutError}</p>}
@@ -2872,7 +2872,7 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
             <div className="mt-6 bg-white rounded-3xl border border-blush p-6 text-left text-sm space-y-2">
               <div className="flex justify-between"><span className="text-ink/60">Order Reference</span><strong>{lastOrder.id}</strong></div>
               <div className="flex justify-between"><span className="text-ink/60">Payment</span><span>{lastOrder.paymentMethod}</span></div>
-              <div className="flex justify-between"><span className="text-ink/60">Order Total</span><strong className="text-plum">${lastOrder.total}</strong></div>
+              <div className="flex justify-between"><span className="text-ink/60">Order Total</span><strong className="text-plum">₹{lastOrder.total}</strong></div>
               <div className="flex justify-between"><span className="text-ink/60">Destination</span><span className="text-right">{lastOrder.address}</span></div>
             </div>
           )}
@@ -2891,7 +2891,7 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
       <div className="space-y-2 text-sm break-words">
         <p>Delivery: {order.address} · {order.shipping || 'Standard'}</p>
         <p>Payment method: {order.paymentMethod}</p>
-        <ul>{order.items.map((item, index) => <li key={item.key || index}>{item.qty} × {item.name} · ${(item.qty * item.price).toFixed(2)}</li>)}</ul>
+        <ul>{order.items.map((item, index) => <li key={item.key || index}>{item.qty} × {item.name} · ₹{(item.qty * item.price).toFixed(2)}</li>)}</ul>
         {order.returnReason && <p>Request reason: {order.returnReason}</p>}
       </div>
     );
@@ -2907,7 +2907,7 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
         {!shown.length && <p className={panel}>No orders match this status.</p>}
         {shown.map(order => <article className={panel} key={order.id}>
           <details>
-            <summary className="cursor-pointer font-semibold">{order.id} · {order.status} · ${order.total}</summary>
+            <summary className="cursor-pointer font-semibold">{order.id} · {order.status} · ₹{order.total}</summary>
             <OrderDetails order={order} />
           </details>
           <Field label={'Status for ' + order.id}><select className={field + ' max-w-xs'} value={order.status} onChange={e => dispatch(orderSlice.actions.updateOrderStatus({ id: order.id, status: e.target.value }))}>
@@ -2958,7 +2958,7 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
           <h2 className="font-editorial text-2xl font-bold">My orders</h2>
           {!orders.length && <p className={panel}>You haven’t placed an order yet.</p>}
           {orders.map(item => <article className={panel} key={item.id}>
-            <p><strong>{item.id}</strong> · {item.status} · ${item.total}</p>
+            <p><strong>{item.id}</strong> · {item.status} · ₹{item.total}</p>
             <button className={secondary} onClick={() => go('orders/' + item.id)}>Order details and tracking</button>
           </article>)}
         </section>)}
@@ -3151,7 +3151,7 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
               <p className="text-sm break-words">{product.description}</p>
               <p className="text-sm">Sizes: {product.sizes.join(', ') || 'Standard'} · Colors: {product.shades.map(shade => shade.name).join(', ') || 'Standard'}</p>
             </details>
-            <p className="text-sm">{product.category} · ${product.price} · {product.stock} in stock · {product.active === false ? 'Draft' : 'Active'} · {product.approval || 'Approved'}</p>
+            <p className="text-sm">{product.category} · ₹{product.price} · {product.stock} in stock · {product.active === false ? 'Draft' : 'Active'} · {product.approval || 'Approved'}</p>
             <div className="flex flex-wrap gap-2">
               {approvals ? ['Approved', 'Rejected'].filter(option => option !== product.approval).map(option => <button className={secondary} key={option} onClick={() => update({ id: product.id, approval: option })}>{option === 'Approved' ? 'Approve product' : 'Reject product'}</button>) : <>
                 <button className={secondary} onClick={() => setEditor(product)}>Edit product</button>
@@ -3191,7 +3191,7 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
           <details>
             <summary className="font-semibold cursor-pointer">{vendor.name} · {vendor.status}</summary>
             <div className="mt-3 text-sm space-y-2">
-              <p>{vendor.category} · Sales: ${vendor.sales.toLocaleString()}</p>
+              <p>{vendor.category} · Sales: ₹{vendor.sales.toLocaleString()}</p>
               {vendor.businessName && <p>{vendor.businessName} · {vendor.owner} · {vendor.email} · {vendor.phone}</p>}
               {vendor.businessAddress && <p>{vendor.businessAddress}</p>}
               {vendor.bio && <p>{vendor.bio}</p>}
@@ -3279,7 +3279,7 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
               <summary className="cursor-pointer font-semibold break-words">{customer.name} · {blocked.includes(customer.email) ? 'Blocked' : 'Active'}</summary>
               <p className="mt-2 text-sm break-words">{customer.email} {customer.phone && '· ' + customer.phone}</p>
               <h3 className="font-semibold mt-3">Order history</h3>
-              {orders.filter(order => (order.customerEmail || 'aria.kapoor@glowora.com') === customer.email).map(order => <p key={order.id}>{order.id} · {order.status} · ${order.total}</p>)}
+              {orders.filter(order => (order.customerEmail || 'aria.kapoor@glowora.com') === customer.email).map(order => <p key={order.id}>{order.id} · {order.status} · ₹{order.total}</p>)}
               {!orders.some(order => (order.customerEmail || 'aria.kapoor@glowora.com') === customer.email) && <p>No orders yet.</p>}
             </details>
             <button className={secondary} onClick={() => {
@@ -3293,12 +3293,12 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
       if (tab === 'reports') {
         const revenue = orderStatuses.map(status => orders.filter(order => order.status === status && !['Cancelled', 'Refunded'].includes(status)).reduce((total, order) => total + order.total, 0));
         return <section className={panel}><h2 className="font-editorial text-2xl font-bold">Sales reports</h2>
-          <p>Recorded order revenue: ${revenue.reduce((total, value) => total + value, 0).toFixed(2)}</p>
+          <p>Recorded order revenue: ₹{revenue.reduce((total, value) => total + value, 0).toFixed(2)}</p>
           <SalesChart labels={orderStatuses} data={revenue} label="Revenue by order status" />
         </section>;
       }
       if (tab === 'discounts') return <section className={panel}><h2 className="font-editorial text-2xl font-bold">Discount management</h2>
-        {coupons.map(coupon => <div key={coupon.code} className="flex flex-wrap items-center gap-3 text-sm"><span>{coupon.code} · {coupon.discountPct}% · Minimum order ${coupon.minOrder}</span>
+        {coupons.map(coupon => <div key={coupon.code} className="flex flex-wrap items-center gap-3 text-sm"><span>{coupon.code} · {coupon.discountPct}% · Minimum order ₹{coupon.minOrder}</span>
           <button className={secondary} onClick={() => dispatch(vendorSlice.actions.toggleCouponActive(coupon.code))}>{coupon.active ? 'Deactivate ' : 'Activate '}{coupon.code}</button></div>)}
       </section>;
       if (tab === 'reviews') {
@@ -3410,7 +3410,7 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
             <div className="space-y-6">
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                 {[
-                  { label: 'Recorded Revenue', val: `$${totalRevenue.toLocaleString()}` },
+                  { label: 'Recorded Revenue', val: `₹${totalRevenue.toLocaleString()}` },
                   { label: 'Total products', val: products.length },
                   { label: 'Total vendors', val: vendors.length },
                   { label: 'Total orders', val: orders.length },
@@ -3427,7 +3427,7 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
                 ))}
               </div>
               <div className="bg-white rounded-3xl border border-blush p-6">
-                <h3 className="font-editorial text-2xl font-bold mb-4">Recorded Revenue by Month ($)</h3>
+                <h3 className="font-editorial text-2xl font-bold mb-4">Recorded Revenue by Month (₹)</h3>
                 <SalesChart labels={monthlyRevenue.map(month => month.label)} data={monthlyRevenue.map(month => month.total)} label="Revenue" />
               </div>
             </div>
@@ -3592,7 +3592,7 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
         </nav>
         {tab === 'dashboard' && <div className="space-y-4">
           <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
-            {[['Total products', vendorProducts.length], ['Total orders', vendorOrders.length], ['Pending orders', vendorOrders.filter(order => order.status === 'Order Confirmed').length], ['Total sales', '$' + sales.toFixed(2)], ['Total earnings', '$' + earnings.toFixed(2)]].map(([label, value]) => <article key={label} className={panel}><p className="text-xs">{label}</p><strong className="text-plum break-words">{value}</strong></article>)}
+            {[['Total products', vendorProducts.length], ['Total orders', vendorOrders.length], ['Pending orders', vendorOrders.filter(order => order.status === 'Order Confirmed').length], ['Total sales', '₹' + sales.toFixed(2)], ['Total earnings', '₹' + earnings.toFixed(2)]].map(([label, value]) => <article key={label} className={panel}><p className="text-xs">{label}</p><strong className="text-plum break-words">{value}</strong></article>)}
           </div>
           <div className={panel}><h2 className="font-editorial text-2xl font-bold">Store sales</h2>
             <SalesChart labels={['Recorded orders']} data={[sales]} label="Sales" />
@@ -3609,7 +3609,7 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
         {tab === 'products' && <ProductWorkspace vendor={{ id: vendor.id, brand: vendor.id === 'v1' ? 'Lumière Botanica' : vendor.name }} products={vendorProducts} />}
         {tab === 'orders' && <OrderManager orders={vendorOrders} />}
         {tab === 'earnings' && <section className={panel}><h2 className="font-editorial text-2xl font-bold">Earnings and payouts</h2>
-          <p>Gross sales: ${sales.toFixed(2)}</p><p>Marketplace commission: {commission}%</p><p>Net earnings: ${earnings.toFixed(2)}</p>
+          <p>Gross sales: ₹{sales.toFixed(2)}</p><p>Marketplace commission: {commission}%</p><p>Net earnings: ₹{earnings.toFixed(2)}</p>
           <h3 className="font-semibold">Payout history</h3>
           <p>Payouts are not connected to a settlement provider in this storefront demo.</p>
         </section>}

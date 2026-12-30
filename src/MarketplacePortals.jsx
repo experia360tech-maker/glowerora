@@ -100,8 +100,8 @@ function AdminDashboard({ data, onOpenTab, onRefresh }) {
   const money = value => {
     const amount = Number(value);
     if (!Number.isFinite(amount)) return '—';
-    try { return new Intl.NumberFormat('en-IN', { style: 'currency', currency: data?.currency || 'USD', maximumFractionDigits: 0 }).format(amount); }
-    catch { return `${data?.currency || ''} ${amount.toLocaleString()}`; }
+    try { return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(amount); }
+    catch { return `₹${amount.toLocaleString('en-IN')}`; }
   };
   const metricCards = [
     ['Total sales', money(kpis.sales?.value), 'Marketplace revenue · 30 days', '↗'],

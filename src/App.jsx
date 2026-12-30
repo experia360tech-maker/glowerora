@@ -1192,8 +1192,8 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
               <button aria-label="Menu" aria-expanded={mobileMenu} onClick={() => { setMobileMenu(!mobileMenu); setSearchOpen(false); }} className="lg:hidden p-2 rounded-full hover:bg-blush">
                 <Icon name="menu" className="w-5 h-5" />
               </button>
-              <button onClick={() => navigate('/')} className="font-editorial text-xl sm:text-3xl font-bold tracking-[0.12em] sm:tracking-[0.18em] text-plum">
-                GLOWORA
+              <button onClick={() => navigate('/')} className="font-editorial text-lg sm:text-2xl font-bold tracking-[0.04em] sm:tracking-[0.08em] text-plum">
+                Aaros Cart
               </button>
             </div>
 
@@ -1420,7 +1420,20 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
     // =========================================================================
     // 9. HOMEPAGE (All 19 Sections)
     // =========================================================================
-    const HomePage = ({ navigate }) => {
+    const ProductSkeletonGrid = ({ count = 4, columns = 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4' }) => (
+      <div aria-hidden="true" className={`grid ${columns} gap-6`}>
+        {Array.from({ length: count }, (_, index) => <div key={index} className="overflow-hidden rounded-2xl border border-blush bg-white">
+          <div className="aspect-square bg-blush/60 motion-safe:animate-pulse" />
+          <div className="space-y-3 p-4">
+            <div className="h-3 w-1/3 rounded bg-blush motion-safe:animate-pulse" />
+            <div className="h-5 w-4/5 rounded bg-blush/80 motion-safe:animate-pulse" />
+            <div className="mt-5 flex justify-between border-t border-blush pt-3"><div className="h-4 w-16 rounded bg-blush motion-safe:animate-pulse" /><div className="h-3 w-20 rounded bg-blush/70 motion-safe:animate-pulse" /></div>
+          </div>
+        </div>)}
+      </div>
+    );
+
+    const HomePage = ({ navigate, loading }) => {
       const dispatch = useDispatch();
       const products = useCatalog();
       const brands = useSelector(s => s.products.brands);
@@ -1483,7 +1496,7 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
               </div>
               <div className="lg:col-span-7">
                 <div className="relative rounded-3xl overflow-hidden shadow-soft aspect-[16/10]">
-                  <img src={IMAGES.hero} alt="GLOWORA Winter Campaign" className="w-full h-full object-cover" />
+                  <img src={IMAGES.hero} alt="Aaros Cart Winter Campaign" className="w-full h-full object-cover" />
                   <div className="absolute bottom-4 left-4 right-4 sm:right-auto bg-white/90 backdrop-blur-md rounded-2xl p-4 max-w-xs shadow-lg">
                     <div className="text-[10px] uppercase tracking-widest text-plum font-semibold">Featured Ritual</div>
                     {products[0] ? <><div className="font-editorial text-lg font-bold">{products[0].name}</div><button onClick={() => navigate(`/product/${products[0].slug || products[0].id}`)} className="text-xs text-plum underline mt-1">Explore product →</button></> : <div className="text-sm">Explore the live collection</div>}
@@ -1515,27 +1528,21 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
           {/* 3. New Arrivals */}
           <section className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
             <SectionHeader eyebrow="Just Landed" title="New Arrivals" actionLabel="Shop New" onAction={() => navigate('/shop')} />
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-              {newArrivals.map(p => <ProductCard key={p.id} product={p} navigate={navigate} />)}
-            </div>
+            {loading ? <ProductSkeletonGrid /> : newArrivals.length ? <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">{newArrivals.map(p => <ProductCard key={p.id} product={p} navigate={navigate} />)}</div> : <p className="py-8 text-center text-sm text-ink/60">No new arrivals are available right now.</p>}
           </section>
 
           {/* 4. Best Sellers */}
           <section className="bg-blush/35 py-14">
             <div className="max-w-7xl mx-auto px-4 sm:px-6">
               <SectionHeader eyebrow="Most Coveted" title="Best Sellers" actionLabel="Shop Icons" onAction={() => navigate('/shop')} />
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                {bestSellers.map(p => <ProductCard key={p.id} product={p} navigate={navigate} />)}
-              </div>
+              {loading ? <ProductSkeletonGrid /> : bestSellers.length ? <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">{bestSellers.map(p => <ProductCard key={p.id} product={p} navigate={navigate} />)}</div> : <p className="py-8 text-center text-sm text-ink/60">No best sellers are available right now.</p>}
             </div>
           </section>
 
           {/* 5. Trending Beauty Products */}
           <section className="max-w-7xl mx-auto px-4 sm:px-6 py-14">
             <SectionHeader eyebrow="Viral & Editorial" title="Trending Now" actionLabel="Explore Trending" onAction={() => navigate('/shop')} />
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-              {trending.map(p => <ProductCard key={p.id} product={p} navigate={navigate} />)}
-            </div>
+            {loading ? <ProductSkeletonGrid /> : trending.length ? <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">{trending.map(p => <ProductCard key={p.id} product={p} navigate={navigate} />)}</div> : <p className="py-8 text-center text-sm text-ink/60">No trending products are available right now.</p>}
           </section>
 
           {/* 6. Luxury Skincare Collection & 7. Makeup Collections */}
@@ -1609,9 +1616,7 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
           <section className="bg-blush/35 py-14">
             <div className="max-w-7xl mx-auto px-4 sm:px-6">
               <SectionHeader eyebrow="Curated by Our Beauty Directors" title="Editor's Picks" />
-              <div className="grid md:grid-cols-3 gap-6">
-                {editorsPicks.map(p => <ProductCard key={p.id} product={p} navigate={navigate} />)}
-              </div>
+              {loading ? <ProductSkeletonGrid count={3} columns="grid-cols-1 sm:grid-cols-2 md:grid-cols-3" /> : editorsPicks.length ? <div className="grid md:grid-cols-3 gap-6">{editorsPicks.map(p => <ProductCard key={p.id} product={p} navigate={navigate} />)}</div> : <p className="py-8 text-center text-sm text-ink/60">No editor picks are available right now.</p>}
 
               {/* Beauty Routines Banner */}
               <div className="mt-12 bg-white rounded-3xl p-7 sm:p-10 border border-blush grid lg:grid-cols-2 gap-8 items-center">
@@ -1784,7 +1789,7 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 fade-in">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-blush">
             <div>
-              <span className="text-[11px] uppercase tracking-[0.2em] text-plum font-semibold">GLOWORA Collection</span>
+              <span className="text-[11px] uppercase tracking-[0.2em] text-plum font-semibold">Aaros Cart Collection</span>
               <h1 className="font-editorial text-4xl font-bold mt-1">
                 {filters.category === 'All' ? 'All Beauty & Cosmetics' : filters.category}
               </h1>
@@ -1944,7 +1949,7 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
 
             {/* Product Grid / List */}
             <div className="lg:col-span-9">
-              {filtered.length === 0 ? (
+              {remoteRows === null ? <ProductSkeletonGrid /> : filtered.length === 0 ? (
                 <div className="bg-white rounded-3xl border border-blush p-12 text-center">
                   <p className="font-editorial text-2xl">No formulations match those exact filters</p>
                   <button
@@ -2281,7 +2286,7 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
           p.skinTypes.includes(quiz.answers.skinType)
         ).slice(0, 4).map(p => p.id);
         dispatch(beautyQuizSlice.actions.completeQuiz(matches));
-        dispatch(notificationSlice.actions.pushToast({ message: 'Your personalised GLOWORA ritual is ready!' }));
+        dispatch(notificationSlice.actions.pushToast({ message: 'Your personalised Aaros Cart ritual is ready!' }));
       };
 
       const bundleProducts = products.filter(p => bundleIds.includes(p.id));
@@ -2294,7 +2299,7 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
           <div className="bg-blush/60 rounded-3xl p-6 sm:p-8 mb-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
               <span className="text-[11px] uppercase tracking-[0.2em] text-plum font-semibold">Interactive Atelier Tools</span>
-              <h1 className="font-editorial text-4xl font-bold mt-1">GLOWORA Beauty Studio</h1>
+              <h1 className="font-editorial text-4xl font-bold mt-1">Aaros Cart Beauty Studio</h1>
               <p className="text-xs text-ink/70 mt-1 flex items-center gap-1.5">
                 <Icon name="shield" className="w-3.5 h-3.5 text-plum" />
                 Shopping assistance only — quizzes and recommendations are for cosmetic &amp; routine guidance, not medical advice.
@@ -3347,8 +3352,8 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
         <p>{products.filter(product => product.approval === 'Pending').length} products awaiting approval.</p>
         <p>{orders.filter(order => order.status === 'Return Requested').length} return requests awaiting review.</p>
       </section>;
-      if (tab === 'profile') return <LocalPreferences title="Admin profile" storageKey="admin-profile" fields={[['name', 'Display name', 'text', 'GLOWORA Admin'], ['email', 'Contact email', 'email', 'admin@glowora.com']]} />;
-      return <LocalPreferences title="Website settings" storageKey="site-settings" fields={[['supportEmail', 'Store support email', 'email', 'support@glowora.com'], ['showAnnouncement', 'Show announcement bar']]} />;
+      if (tab === 'profile') return <LocalPreferences title="Admin profile" storageKey="admin-profile" fields={ [['name', 'Display name', 'text', 'Aaros Cart Admin'], ['email', 'Contact email', 'email', '']]} />;
+      return <LocalPreferences title="Website settings" storageKey="site-settings" fields={[['supportEmail', 'Store support email', 'email', ''], ['showAnnouncement', 'Show announcement bar']]} />;
     };
 
     const AdminPage = ({ logout }) => {
@@ -3388,7 +3393,7 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
           <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
             <div>
               <span className="text-[11px] uppercase tracking-[0.2em] text-plum font-semibold">Executive Operations</span>
-              <h1 className="font-editorial text-4xl font-bold">GLOWORA Admin Console</h1>
+              <h1 className="font-editorial text-4xl font-bold">Aaros Cart Admin Console</h1>
             </div>
             <button className={secondary} onClick={logout}>Sign out</button>
           </div>
@@ -3642,10 +3647,16 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
       <footer className="bg-ink text-white mt-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-14 grid sm:grid-cols-2 lg:grid-cols-4 gap-8">
           <div>
-            <div className="font-editorial text-3xl font-bold tracking-[0.18em] text-blush">GLOWORA</div>
+            <div className="font-editorial text-2xl sm:text-3xl font-bold tracking-[0.08em] text-blush">Aaros Cart</div>
             <p className="text-xs text-white/65 mt-3 leading-relaxed">
-              International luxury beauty &amp; botanical cosmetics house. Cruelty-free, dermatologist-tested, and sustainably packaged.
+              Beauty, skincare, cosmetics and everyday essentials from Aaros Cart.
             </p>
+            <div className="mt-4 space-y-1 text-[11px] leading-relaxed text-white/65">
+              <p className="font-semibold text-white/80">AAROS FRAGRANCES PRIVATE LIMITED</p>
+              <p>Principal place of business</p>
+              <p>Office No. 343, Sector 17, Big Splash, Vashi, Navi Mumbai, Thane, Maharashtra 400703, India</p>
+              <p>GSTIN: 27AATCA9643B1ZE</p>
+            </div>
           </div>
           <div>
             <div className="text-xs uppercase tracking-widest text-mauve font-semibold mb-3">Departments</div>
@@ -3672,7 +3683,7 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
           </div>
         </div>
         <div className="border-t border-white/10 py-5 px-4 text-center text-[11px] text-white/50">
-          © 2026 GLOWORA Beauty Atelier. Quizzes &amp; recommendations provide cosmetic shopping assistance only, not medical advice.
+          © 2026 Aaros Cart · AAROS FRAGRANCES PRIVATE LIMITED. Quizzes &amp; recommendations provide cosmetic shopping assistance only, not medical advice.
         </div>
       </footer>
     );
@@ -3774,7 +3785,7 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
       const authScreen = (base, role, mode, login, register) => <AuthScreen key={route} role={role} mode={mode} go={page => navigate(base + '/' + page)} login={login} register={register} categories={categories} />;
 
       const renderRoute = () => {
-        if (route === '/' || route === '') return <HomePage navigate={navigate} />;
+        if (route === '/' || route === '') return <HomePage navigate={navigate} loading={apiState.loading} />;
         if (route === '/shop') return <ShopPage navigate={navigate} />;
         if (route.startsWith('/shop/')) {
           const category = [...categories, ...store.getState().products.items.filter(publiclyListed).flatMap(p => p.subCategories)]

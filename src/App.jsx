@@ -1153,29 +1153,21 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
       const products = useCatalog();
       const announcement = useSelector(s => s.vendor.banners.announcement);
       const categoryTree = useSelector(s => s.products.categoryTree);
-      const [openDepartment, setOpenDepartment] = useState(null);
       const [mobileMenu, setMobileMenu] = useState(false);
       const [searchOpen, setSearchOpen] = useState(false);
       const [query, setQuery] = useState('');
       const shopDepartments = useMemo(() => buildDepartments(categoryTree)
-        .map(department => ({
-          ...department,
-          categories: flattenCategoryTree(department.categories)
-            .filter((category, index, all) => all.findIndex(item => item.slug === category.slug) === index),
-        }))
-        .filter(department => department.categories.length), [categoryTree]);
+        .filter(department => department.filterValue), [categoryTree]);
 
       const openShopCategory = category => {
         dispatch(filterSlice.actions.resetFilters());
         const value = typeof category === 'string' ? category : category?.slug;
         if (value) dispatch(filterSlice.actions.setFilter({ key: 'category', value }));
-        setOpenDepartment(null);
         setMobileMenu(false);
         navigate('/shop');
       };
 
       useEffect(() => {
-        setOpenDepartment(null);
         setMobileMenu(false);
         setSearchOpen(false);
       }, [route]);
@@ -1212,23 +1204,7 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
 
             <nav className="hidden lg:flex items-center gap-3 xl:gap-5 text-[11px] xl:text-xs uppercase tracking-[0.1em] font-medium">
               {shopDepartments.map(department => (
-                <div key={department.label} className="relative py-5" onMouseEnter={() => setOpenDepartment(department.label)} onMouseLeave={() => setOpenDepartment(null)}>
-                  <div className="flex items-center gap-0.5">
-                    <button onClick={() => openShopCategory(department.filterValue)} className="hover:text-plum transition">{department.label}</button>
-                    <button aria-label={`Show ${department.label} categories`} aria-expanded={openDepartment === department.label} onClick={() => setOpenDepartment(openDepartment === department.label ? null : department.label)} className="p-1 hover:text-plum">
-                      <Icon name="chevronDown" className="w-3 h-3" />
-                    </button>
-                  </div>
-                  {openDepartment === department.label && (
-                    <div className="absolute left-0 top-full min-w-44 max-h-[70vh] overflow-y-auto rounded-xl border border-blush bg-white p-3 shadow-xl z-50 fade-in">
-                      {department.categories.map(category => (
-                        <button key={category.slug} onClick={() => openShopCategory(category)} className="block w-full rounded-lg px-3 py-2 text-left text-xs normal-case tracking-normal hover:bg-blush hover:text-plum" style={{ paddingLeft: `${12 + category.depth * 10}px` }}>
-                          {category.name}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
+                <button key={department.label} onClick={() => openShopCategory(department.filterValue)} className="py-5 hover:text-plum transition">{department.label}</button>
               ))}
               <button onClick={() => navigate('/features')} className={`hover:text-plum transition ${route.startsWith('/features') ? 'text-plum font-semibold' : ''}`}>Beauty Studio</button>
             </nav>
@@ -1310,14 +1286,7 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
           {mobileMenu && (
             <div className="lg:hidden max-h-[calc(100vh-4rem)] overflow-y-auto bg-white border-t border-blush px-4 py-4 flex flex-col gap-2 text-sm">
               {shopDepartments.map(department => (
-                <details key={department.label} className="rounded-xl px-3 py-2 hover:bg-blush">
-                  <summary className="cursor-pointer font-medium">{department.label}</summary>
-                  <div className="mt-2 ml-3 flex flex-col border-l border-blush pl-3">
-                    {department.categories.map(category => (
-                      <button key={category.slug} onClick={() => openShopCategory(category)} className="text-left py-2 text-ink/75 hover:text-plum" style={{ paddingLeft: `${12 + category.depth * 10}px` }}>{category.name}</button>
-                    ))}
-                  </div>
-                </details>
+                <button key={department.label} onClick={() => openShopCategory(department.filterValue)} className="text-left py-2 px-3 rounded-xl hover:bg-blush font-medium">{department.label}</button>
               ))}
               <button onClick={() => { setMobileMenu(false); navigate('/features'); }} className="text-left py-2 px-3 rounded-xl hover:bg-blush font-medium">Beauty Studio</button>
               <button onClick={() => { setMobileMenu(false); navigate('/wishlist'); }} className="text-left py-2 px-3 rounded-xl hover:bg-blush font-medium">Wishlist</button>

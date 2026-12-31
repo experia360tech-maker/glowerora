@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useRef, createContext, useContext, lazy, Suspense } from 'react';
 import { AuthScreen, Field, PasswordFields, ProductEditor, field, panel, primary, secondary } from './AuditUI';
 import { api, getToken, listData, login as apiLogin, logout as apiLogout, setToken, unwrap } from './api';
+import { buildDepartments, categoriesWithProducts, categoryForProduct, flattenCategoryTree, getCategoryOptions, normalizeCategoryTree, productMatchesCategory } from './catalog';
 const ApiAccountPage = lazy(() => import('./MarketplacePortals').then(module => ({ default: module.ApiAccountPage })));
 const ApiAdminPage = lazy(() => import('./MarketplacePortals').then(module => ({ default: module.ApiAdminPage })));
 const ApiVendorPage = lazy(() => import('./MarketplacePortals').then(module => ({ default: module.ApiVendorPage })));
@@ -197,6 +198,8 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
         items: [],
         brands: [],
         categories: [],
+        categoryOptions: [],
+        categoryTree: [],
         selectedProductId: null,
         quickViewProductId: null,
       },
@@ -205,6 +208,8 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
           state.items = action.payload.items;
           state.brands = action.payload.brands || [];
           state.categories = action.payload.categories || [];
+          state.categoryOptions = action.payload.categoryOptions || [];
+          state.categoryTree = action.payload.categoryTree || [];
         },
         setSelectedProduct: (state, action) => { state.selectedProductId = action.payload; },
         setQuickViewProduct: (state, action) => { state.quickViewProductId = action.payload; },
@@ -370,7 +375,7 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
         brand: 'All',
         size: 'All',
         color: 'All',
-        maxPrice: 250,
+        maxPrice: Number.MAX_SAFE_INTEGER,
         concern: 'All',
         skinType: 'All',
         ingredient: 'All',
@@ -390,7 +395,7 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
           state.brand = 'All';
           state.size = 'All';
           state.color = 'All';
-          state.maxPrice = 250;
+          state.maxPrice = Number.MAX_SAFE_INTEGER;
           state.concern = 'All';
           state.skinType = 'All';
           state.ingredient = 'All';
@@ -598,9 +603,10 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
     });
 
     const publiclyListed = product => product.active !== false && (!product.approval || product.approval === 'Approved');
-    const mapApiProduct = resource => {
+    const mapApiProduct = (resource, categoryIndex = []) => {
       const item = resource?.product || resource;
       const category = typeof item?.category === 'object' ? item.category : null;
+      const categoryNode = categoryForProduct(item, categoryIndex);
       const imageResources = Array.isArray(item?.images) ? item.images : [];
       const images = imageResources.map(image => typeof image === 'string' ? image : image?.url).filter(Boolean);
       if (!images.length && item?.image) images.push(item.image);
@@ -615,13 +621,18 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
         slug: item?.slug,
         name: item?.name || 'Product',
         brand: item?.brand?.name || item?.vendor?.business_name || item?.vendor?.name || '',
-        category: category?.name || item?.category_name || '',
-        subCategories: category?.children?.map(child => child.name) || [],
+        category: categoryNode?.name || category?.name || item?.category_name || '',
+        categoryId: String(item?.category_id ?? category?.id ?? categoryNode?.id ?? ''),
+        categorySlug: categoryNode?.slug || category?.slug || item?.category_slug || '',
+        categoryPathIds: categoryNode?.pathIds || [],
+        categoryPathSlugs: categoryNode?.pathSlugs || [],
+        categoryPathNames: categoryNode?.pathNames || [],
+        subCategories: categoryNode?.pathNames?.slice(0, -1) || [],
         description: item?.description || '',
         price: Number(item?.price || 0),
         originalPrice: Number(item?.compare_at_price || item?.price || 0),
         stock: Number(item?.stock ?? item?.quantity ?? 0),
-        images: images.length ? images : [],
+        images: images.length ? images : item?.image_url ? [item.image_url] : [],
         sizes,
         shades,
         rating,
@@ -633,8 +644,8 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
         benefits: Array.isArray(item?.benefits) ? item.benefits : [],
         usage: item?.usage || '',
         isNew: Boolean(item?.is_new),
-        active: item?.is_active !== false,
-        approval: item?.approval_status === 'approved' ? 'Approved' : item?.approval_status === 'pending' ? 'Pending' : undefined,
+        active: item?.is_active !== false && item?.is_active !== 0 && item?.active !== false && item?.active !== 0 && !['inactive', 'disabled', 'hidden'].includes(String(item?.status || '').toLowerCase()),
+        approval: item?.approval_status ? String(item.approval_status).replace(/^./, value => value.toUpperCase()) : undefined,
       };
     };
 
@@ -735,15 +746,13 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
       }
     };
 
-    const flattenCategories = (tree = []) => tree.flatMap(category => [
-      category?.name,
-      ...flattenCategories(category?.children || category?.subcategories || [])
-    ]).filter(Boolean);
-
     const fetchAllPages = async (path, signal) => {
       const first = await api(path, { auth: false, signal });
       const entries = listData(first);
-      const lastPage = Number(first?.meta?.last_page || 1);
+      const pagination = first?.meta?.pagination || first?.pagination || first?.meta || first?.data?.pagination || first?.data?.meta?.pagination || first?.data?.meta || {};
+      const perPage = Number(pagination.per_page || first?.per_page || first?.data?.per_page || 50);
+      const total = Number(pagination.total || first?.total || first?.data?.total || 0);
+      const lastPage = Number(pagination.last_page || pagination.total_pages || pagination.pages || (total && perPage ? Math.ceil(total / perPage) : 1));
       if (lastPage <= 1) return entries;
       const pages = await Promise.all(Array.from({ length: lastPage - 1 }, (_, index) =>
         api(`${path}${path.includes('?') ? '&' : '?'}page=${index + 2}`, { auth: false, signal })
@@ -1143,21 +1152,23 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
       const comparison = useSelector(s => s.comparison);
       const products = useCatalog();
       const announcement = useSelector(s => s.vendor.banners.announcement);
+      const categoryTree = useSelector(s => s.products.categoryTree);
       const [openDepartment, setOpenDepartment] = useState(null);
       const [mobileMenu, setMobileMenu] = useState(false);
       const [searchOpen, setSearchOpen] = useState(false);
       const [query, setQuery] = useState('');
-      const shopDepartments = [
-        { label: 'Women', categories: ['Clothing', 'Shoes', 'Bags'] },
-        { label: 'Men', categories: ['Clothing', 'Shoes', 'Accessories'] },
-        { label: 'Kids', categories: ['Girls', 'Boys', 'Baby'] },
-        { label: 'Beauty', categories: ['Skincare', 'Makeup', 'Haircare', 'Fragrance', 'Beauty Tools'] },
-        { label: 'Accessories', categories: ['Jewelry', 'Watches', 'Belts', 'Sunglasses'] },
-      ];
+      const shopDepartments = useMemo(() => buildDepartments(categoryTree)
+        .map(department => ({
+          ...department,
+          categories: flattenCategoryTree(department.categories)
+            .filter((category, index, all) => all.findIndex(item => item.slug === category.slug) === index),
+        }))
+        .filter(department => department.categories.length), [categoryTree]);
 
       const openShopCategory = category => {
         dispatch(filterSlice.actions.resetFilters());
-        if (category) dispatch(filterSlice.actions.setFilter({ key: 'category', value: category }));
+        const value = typeof category === 'string' ? category : category?.slug;
+        if (value) dispatch(filterSlice.actions.setFilter({ key: 'category', value }));
         setOpenDepartment(null);
         setMobileMenu(false);
         navigate('/shop');
@@ -1203,16 +1214,16 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
               {shopDepartments.map(department => (
                 <div key={department.label} className="relative py-5" onMouseEnter={() => setOpenDepartment(department.label)} onMouseLeave={() => setOpenDepartment(null)}>
                   <div className="flex items-center gap-0.5">
-                    <button onClick={() => openShopCategory(department.label)} className="hover:text-plum transition">{department.label}</button>
+                    <button onClick={() => openShopCategory(department.filterValue)} className="hover:text-plum transition">{department.label}</button>
                     <button aria-label={`Show ${department.label} categories`} aria-expanded={openDepartment === department.label} onClick={() => setOpenDepartment(openDepartment === department.label ? null : department.label)} className="p-1 hover:text-plum">
                       <Icon name="chevronDown" className="w-3 h-3" />
                     </button>
                   </div>
                   {openDepartment === department.label && (
-                    <div className="absolute left-0 top-full min-w-44 rounded-xl border border-blush bg-white p-3 shadow-xl z-50 fade-in">
+                    <div className="absolute left-0 top-full min-w-44 max-h-[70vh] overflow-y-auto rounded-xl border border-blush bg-white p-3 shadow-xl z-50 fade-in">
                       {department.categories.map(category => (
-                        <button key={category} onClick={() => openShopCategory(category)} className="block w-full rounded-lg px-3 py-2 text-left text-xs normal-case tracking-normal hover:bg-blush hover:text-plum">
-                          {category}
+                        <button key={category.slug} onClick={() => openShopCategory(category)} className="block w-full rounded-lg px-3 py-2 text-left text-xs normal-case tracking-normal hover:bg-blush hover:text-plum" style={{ paddingLeft: `${12 + category.depth * 10}px` }}>
+                          {category.name}
                         </button>
                       ))}
                     </div>
@@ -1297,13 +1308,13 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
 
           {/* Mobile Drawer */}
           {mobileMenu && (
-            <div className="lg:hidden bg-white border-t border-blush px-4 py-4 flex flex-col gap-2 text-sm">
+            <div className="lg:hidden max-h-[calc(100vh-4rem)] overflow-y-auto bg-white border-t border-blush px-4 py-4 flex flex-col gap-2 text-sm">
               {shopDepartments.map(department => (
                 <details key={department.label} className="rounded-xl px-3 py-2 hover:bg-blush">
                   <summary className="cursor-pointer font-medium">{department.label}</summary>
                   <div className="mt-2 ml-3 flex flex-col border-l border-blush pl-3">
                     {department.categories.map(category => (
-                      <button key={category} onClick={() => openShopCategory(category)} className="text-left py-2 text-ink/75 hover:text-plum">{category}</button>
+                      <button key={category.slug} onClick={() => openShopCategory(category)} className="text-left py-2 text-ink/75 hover:text-plum" style={{ paddingLeft: `${12 + category.depth * 10}px` }}>{category.name}</button>
                     ))}
                   </div>
                 </details>
@@ -1439,7 +1450,7 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
       const dispatch = useDispatch();
       const products = useCatalog();
       const brands = useSelector(s => s.products.brands);
-      const categories = useSelector(s => s.products.categories);
+      const categoryOptions = useSelector(s => s.products.categoryOptions);
       const banners = useSelector(s => s.vendor.banners);
       const [newsletterEmail, setNewsletterEmail] = useState('');
 
@@ -1449,10 +1460,12 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
       const newArrivals = availableHomepageProducts.slice(0, 4);
       const bestSellers = availableHomepageProducts.slice(4, 8);
       const trending = availableHomepageProducts.slice(8, 12);
-      const luxurySkincare = products.filter(p => p.category === 'Skincare' || p.subCategories.includes('Face care')).slice(0, 4);
-      const makeupCols = products.filter(p => p.category === 'Makeup' || p.category === 'Lip care').slice(0, 4);
+      const collections = categoryOptions.filter(category => category.depth === 0 && category.productCount > 0).slice(0, 2).map(category => ({
+        ...category,
+        products: products.filter(product => productMatchesCategory(product, category.slug)).slice(0, 4),
+      }));
+      const moreCollections = categoryOptions.filter(category => category.depth === 0 && category.productCount > 0).slice(2, 8);
       const editorsPicks = products.filter(p => p.isEditorsPick).slice(0, 3);
-      const giftSets = products.filter(p => p.subCategories.includes('Gift sets') || p.price >= 85).slice(0, 3);
       const customerFavs = products.filter(p => p.isCustomerFav).slice(0, 4);
 
       const SectionHeader = ({ eyebrow, title, actionLabel, onAction }) => (
@@ -1511,20 +1524,21 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
             </div>
           </section>
 
-          {/* 2. Shop by Category (All 13 Categories) */}
+          {/* 2. Shop by Category */}
           <section className="max-w-7xl mx-auto px-4 sm:px-6 py-14">
-            <SectionHeader eyebrow="Curated Departments" title="Shop by Category" actionLabel="View All 13 Categories" onAction={() => navigate('/shop')} />
+            <SectionHeader eyebrow="Curated Departments" title="Shop by Category" actionLabel={`View All ${categoryOptions.length} Categories`} onAction={() => navigate('/shop')} />
             <div className="flex gap-2.5 overflow-x-auto no-scrollbar pb-2">
-              {categories.map(cat => (
+              {categoryOptions.map(cat => (
                 <button
-                  key={cat}
+                  key={cat.slug}
                   onClick={() => {
-                    dispatch(filterSlice.actions.setFilter({ key: 'category', value: cat }));
+                    dispatch(filterSlice.actions.resetFilters());
+                    dispatch(filterSlice.actions.setFilter({ key: 'category', value: cat.slug }));
                     navigate('/shop');
                   }}
                   className="shrink-0 px-5 py-3 rounded-2xl bg-white border border-blush hover:border-plum hover:bg-blush/60 text-xs font-medium text-ink transition shadow-card"
                 >
-                  {cat}
+                  {cat.name}
                 </button>
               ))}
             </div>
@@ -1550,53 +1564,29 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
             {loading ? <ProductSkeletonGrid /> : trending.length ? <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">{trending.map(p => <ProductCard key={p.id} product={p} navigate={navigate} />)}</div> : <p className="py-8 text-center text-sm text-ink/60">No trending products are available right now.</p>}
           </section>
 
-          {/* 6. Luxury Skincare Collection & 7. Makeup Collections */}
+          {/* 6. Dynamic category collections */}
           <section className="max-w-7xl mx-auto px-4 sm:px-6 py-10 grid lg:grid-cols-2 gap-8">
-            <div className="bg-blush/50 rounded-3xl p-7 sm:p-9 flex flex-col justify-between">
-              <div>
-                <span className="text-[11px] uppercase tracking-[0.2em] text-plum font-semibold">Clinical Botanicals</span>
-                <h3 className="font-editorial text-3xl font-bold mt-1">Luxury Skincare Collection</h3>
-                <p className="text-sm text-ink/75 mt-2">Bio-identical ceramides, stabilized Vitamin C, and cold-pressed bakuchiol.</p>
-                <div className="grid grid-cols-2 gap-3 mt-5">
-                  {luxurySkincare.slice(0, 2).map(p => (
-                    <div key={p.id} onClick={() => navigate(`/product/${p.slug || p.id}`)} className="bg-white rounded-2xl p-3 cursor-pointer hover:shadow-soft transition">
-                      <img src={p.images[0]} alt={p.name} className="w-full h-28 object-cover rounded-xl" />
-                      <div className="text-xs font-semibold mt-2 truncate">{p.name}</div>
-                      <div className="text-xs text-plum font-medium">₹{p.price}</div>
-                    </div>
-                  ))}
+            {collections.map((collection, index) => (
+              <div key={collection.slug} className={`${index % 2 ? 'bg-ink text-white' : 'bg-blush/50'} rounded-3xl p-7 sm:p-9 flex flex-col justify-between`}>
+                <div>
+                  <span className="text-[11px] uppercase tracking-[0.2em] text-plum font-semibold">Live Marketplace Collection</span>
+                  <h3 className="font-editorial text-3xl font-bold mt-1">{collection.name}</h3>
+                  <p className="text-sm opacity-75 mt-2">Explore available products in this collection.</p>
+                  <div className="grid grid-cols-2 gap-3 mt-5">
+                    {collection.products.slice(0, 2).map(product => (
+                      <div key={product.id} onClick={() => navigate(`/product/${product.slug || product.id}`)} className={`${index % 2 ? 'bg-white/10' : 'bg-white'} rounded-2xl p-3 cursor-pointer hover:shadow-soft transition`}>
+                        <img src={product.images[0]} alt={product.name} className="w-full h-28 object-cover rounded-xl" />
+                        <div className="text-xs font-semibold mt-2 truncate">{product.name}</div>
+                        <div className="text-xs text-plum font-medium">₹{product.price}</div>
+                      </div>
+                    ))}
+                  </div>
                 </div>
+                <button onClick={() => { dispatch(filterSlice.actions.resetFilters()); dispatch(filterSlice.actions.setFilter({ key: 'category', value: collection.slug })); navigate('/shop'); }} className="mt-6 self-start px-6 py-2.5 rounded-full bg-plum text-white text-xs font-medium uppercase tracking-wider">
+                  Explore {collection.name}
+                </button>
               </div>
-              <button
-                onClick={() => { dispatch(filterSlice.actions.setFilter({ key: 'category', value: 'Skincare' })); navigate('/shop'); }}
-                className="mt-6 self-start px-6 py-2.5 rounded-full bg-plum text-white text-xs font-medium uppercase tracking-wider"
-              >
-                Explore Skincare
-              </button>
-            </div>
-
-            <div className="bg-ink text-white rounded-3xl p-7 sm:p-9 flex flex-col justify-between">
-              <div>
-                <span className="text-[11px] uppercase tracking-[0.2em] text-mauve font-semibold">Couture Pigments</span>
-                <h3 className="font-editorial text-3xl font-bold mt-1">Makeup Collections</h3>
-                <p className="text-sm text-white/75 mt-2">Serum-infused foundations and cashmere-matte lip &amp; cheek duos.</p>
-                <div className="grid grid-cols-2 gap-3 mt-5">
-                  {makeupCols.slice(0, 2).map(p => (
-                    <div key={p.id} onClick={() => navigate(`/product/${p.slug || p.id}`)} className="bg-white/10 rounded-2xl p-3 cursor-pointer hover:bg-white/15 transition">
-                      <img src={p.images[0]} alt={p.name} className="w-full h-28 object-cover rounded-xl" />
-                      <div className="text-xs font-semibold mt-2 truncate">{p.name}</div>
-                      <div className="text-xs text-mauve font-medium">₹{p.price}</div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-              <button
-                onClick={() => { dispatch(filterSlice.actions.setFilter({ key: 'category', value: 'Makeup' })); navigate('/shop'); }}
-                className="mt-6 self-start px-6 py-2.5 rounded-full bg-mauve text-ink text-xs font-semibold uppercase tracking-wider"
-              >
-                Explore Makeup
-              </button>
-            </div>
+            ))}
           </section>
 
           {/* 8. Featured Beauty Brands */}
@@ -1658,7 +1648,7 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
             </div>
           </section>
 
-          {/* 11. Seasonal Offers & 12. Gift Sets */}
+          {/* 11. Seasonal Offers & more live collections */}
           <section className="max-w-7xl mx-auto px-4 sm:px-6 py-14">
             <div className="rounded-3xl bg-gradient-to-r from-plum to-plum-dark text-white p-8 sm:p-10 mb-12 flex flex-col md:flex-row items-center justify-between gap-6">
               <div>
@@ -1671,10 +1661,12 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
               </button>
             </div>
 
-            <SectionHeader eyebrow="The Art of Gifting" title="Luxury Gift Sets" actionLabel="Gift Finder" onAction={() => navigate('/features/gifts')} />
-            <div className="grid md:grid-cols-3 gap-6">
-              {giftSets.map(p => <ProductCard key={p.id} product={p} navigate={navigate} />)}
-            </div>
+            {moreCollections.length > 0 && <>
+              <SectionHeader eyebrow="The Live Marketplace" title="More Collections" actionLabel="Browse Products" onAction={() => navigate('/shop')} />
+              <div className="flex flex-wrap gap-3">
+                {moreCollections.map(collection => <button key={collection.slug} onClick={() => { dispatch(filterSlice.actions.resetFilters()); dispatch(filterSlice.actions.setFilter({ key: 'category', value: collection.slug })); navigate('/shop'); }} className="rounded-full border border-blush bg-white px-5 py-3 text-xs font-medium hover:border-plum hover:bg-blush/60">{collection.name} <span className="text-ink/50">({collection.productCount})</span></button>)}
+              </div>
+            </>}
           </section>
 
           {/* 13. Customer Favourites */}
@@ -1729,13 +1721,16 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
     const ShopPage = ({ navigate, category }) => {
       const dispatch = useDispatch();
       const products = useCatalog();
-      const categories = useSelector(s => s.products.categories);
+      const categoryOptions = useSelector(s => s.products.categoryOptions);
+      const categoryTree = useSelector(s => s.products.categoryTree);
       const brands = useSelector(s => s.products.brands);
       const filters = useSelector(s => s.filters);
       const [remoteRows, setRemoteRows] = useState(null);
       const [catalogError, setCatalogError] = useState('');
       const [page, setPage] = useState(1);
       const pageSize = 24;
+      const priceCeiling = Math.max(1, ...products.map(product => Number(product.price) || 0));
+      const maxPrice = Math.min(filters.maxPrice, priceCeiling);
       useEffect(() => {
         if (category) {
           dispatch(filterSlice.actions.resetFilters());
@@ -1746,8 +1741,8 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
       useEffect(() => {
         const params = new URLSearchParams({ per_page: '50' });
         if (filters.search.trim()) params.set('search', filters.search.trim());
-        if (filters.category !== 'All') params.set('category', filters.category.toLowerCase().trim().replaceAll(/\s+/g, '-'));
-        if (filters.maxPrice < 250) params.set('max_price', String(filters.maxPrice));
+        if (filters.category !== 'All' && !filters.category.startsWith('@categories:')) params.set('category', filters.category);
+        if (maxPrice < priceCeiling) params.set('max_price', String(maxPrice));
         if (filters.minRating > 0) params.set('min_rating', String(filters.minRating));
         if (filters.sortBy === 'price-asc') params.set('sort', 'price_asc');
         else if (filters.sortBy === 'price-desc') params.set('sort', 'price_desc');
@@ -1755,16 +1750,16 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
         else if (filters.sortBy === 'name') params.set('sort', 'name');
         const controller = new AbortController();
         const timer = setTimeout(() => {
-          fetchAllPages(`/products?${params}`, controller.signal).then(rows => { if (!controller.signal.aborted) { setRemoteRows(rows.map(mapApiProduct)); setCatalogError(''); } })
+          fetchAllPages(`/products?${params}`, controller.signal).then(rows => { if (!controller.signal.aborted) { setRemoteRows(rows.map(row => mapApiProduct(row, flattenCategoryTree(categoryTree)))); setCatalogError(''); } })
             .catch(error => { if (!controller.signal.aborted) { setRemoteRows([]); setCatalogError(error.message); } });
         }, 180);
         return () => { clearTimeout(timer); controller.abort(); };
-      }, [filters.search, filters.category, filters.maxPrice, filters.minRating, filters.sortBy]);
+      }, [filters.search, filters.category, maxPrice, priceCeiling, filters.minRating, filters.sortBy, categoryTree]);
 
       const filtered = useMemo(() => {
-        let list = [...(remoteRows || products)];
+        let list = [...(remoteRows || products)].filter(publiclyListed);
         if (filters.category !== 'All') {
-          list = list.filter(p => p.category === filters.category || p.subCategories.includes(filters.category));
+          list = list.filter(product => productMatchesCategory(product, filters.category));
         }
         if (filters.brand !== 'All') list = list.filter(p => p.brand === filters.brand);
         if (filters.concern !== 'All') list = list.filter(p => p.concerns.includes(filters.concern));
@@ -1774,7 +1769,7 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
         if (filters.discountOnly) list = list.filter(p => p.originalPrice > p.price);
         if (filters.size !== 'All') list = list.filter(p => p.sizes.includes(filters.size));
         if (filters.color !== 'All') list = list.filter(p => p.shades.some(shade => shade.name === filters.color));
-        list = list.filter(p => p.price <= filters.maxPrice);
+        list = list.filter(p => p.price <= maxPrice);
         if (filters.search.trim()) {
           const q = filters.search.toLowerCase();
           list = list.filter(p => p.name.toLowerCase().includes(q) || p.brand.toLowerCase().includes(q) || p.description.toLowerCase().includes(q));
@@ -1785,10 +1780,12 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
         else if (filters.sortBy === 'rating') list.sort((a, b) => b.rating - a.rating);
         else if (filters.sortBy === 'discount') list.sort((a, b) => (b.originalPrice - b.price) - (a.originalPrice - a.price));
         return list;
-      }, [products, remoteRows, filters]);
+      }, [products, remoteRows, filters, maxPrice]);
       useEffect(() => setPage(1), [filters.search, filters.category, filters.brand, filters.concern, filters.skinType, filters.ingredient, filters.minRating, filters.discountOnly, filters.size, filters.color, filters.maxPrice, filters.sortBy, filters.viewMode]);
       const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
       const visibleProducts = filtered.slice((page - 1) * pageSize, page * pageSize);
+      const selectedCategory = categoryOptions.find(option => option.slug === filters.category);
+      const selectedDepartment = buildDepartments(categoryTree).find(department => department.filterValue === filters.category);
 
       return (
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 fade-in">
@@ -1796,7 +1793,7 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
             <div>
               <span className="text-[11px] uppercase tracking-[0.2em] text-plum font-semibold">Aaros Cart Collection</span>
               <h1 className="font-editorial text-4xl font-bold mt-1">
-                {filters.category === 'All' ? 'All Beauty & Cosmetics' : filters.category}
+                {filters.category === 'All' ? 'All Products' : selectedCategory?.name || selectedDepartment?.label || filters.category}
               </h1>
               <p className="text-xs text-ink/60 mt-1">{catalogError ? `Catalog unavailable: ${catalogError}` : `${filtered.length} products`}</p>
             </div>
@@ -1862,7 +1859,7 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
                     className="w-full px-3 py-2 rounded-xl bg-blush/40 text-xs focus:outline-none"
                   >
                     <option value="All">All Categories</option>
-                    {categories.map(c => <option key={c} value={c}>{c}</option>)}
+                    {categoryOptions.map(category => <option key={category.slug} value={category.slug}>{`${'— '.repeat(category.depth)}${category.name}`}</option>)}
                   </select>
                 </div>
 
@@ -1881,11 +1878,11 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
                 <div>
                   <label className="text-xs font-medium flex justify-between mb-1">
                     <span>Max Price</span>
-                    <span className="text-plum font-semibold">₹{filters.maxPrice}</span>
+                    <span className="text-plum font-semibold">₹{maxPrice}</span>
                   </label>
                   <input
-                    type="range" min="30" max="250" step="5"
-                    value={filters.maxPrice}
+                    type="range" min="0" max={priceCeiling} step={priceCeiling > 10000 ? 100 : 5}
+                    value={maxPrice}
                     onChange={e => dispatch(filterSlice.actions.setFilter({ key: 'maxPrice', value: Number(e.target.value) }))}
                     className="w-full accent-plum"
                   />
@@ -3714,6 +3711,12 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
     );
 
     const Footer = ({ navigate }) => (
+      <FooterContent navigate={navigate} />
+    );
+
+    const FooterContent = ({ navigate }) => {
+      const categories = useSelector(s => s.products.categoryOptions);
+      return (
       <footer className="bg-ink text-white mt-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-14 grid sm:grid-cols-2 lg:grid-cols-4 gap-8">
           <div>
@@ -3731,8 +3734,8 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
           <div>
             <div className="text-xs uppercase tracking-widest text-mauve font-semibold mb-3">Departments</div>
             <div className="space-y-1.5 text-xs text-white/75">
-              {['Skincare', 'Makeup', 'Fragrance', 'Haircare', 'Sunscreen'].map(c => (
-                <button key={c} onClick={() => navigate('/shop/' + encodeURIComponent(c))} className="block hover:text-white">{c}</button>
+              {categories.slice(0, 8).map(category => (
+                <button key={category.slug} onClick={() => navigate('/shop/' + encodeURIComponent(category.slug))} className="block hover:text-white">{category.name}</button>
               ))}
             </div>
           </div>
@@ -3757,7 +3760,8 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
           © 2026 Aaros Cart · AAROS FRAGRANCES PRIVATE LIMITED. Quizzes &amp; recommendations provide cosmetic shopping assistance only, not medical advice.
         </div>
       </footer>
-    );
+      );
+    };
 
     function App() {
       const { route, navigate } = useHashRouter();
@@ -3774,12 +3778,22 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
         let active = true;
         Promise.all([
           fetchAllPages('/products?per_page=50'),
-          api('/categories', { auth: false }).then(response => listData(response)),
-        ]).then(([productRows, categoryTree]) => {
+          fetchAllPages('/categories?per_page=100'),
+        ]).then(([productRows, categoryResponse]) => {
           if (!active) return;
-          const items = productRows.map(mapApiProduct);
+          const categoryTree = normalizeCategoryTree(categoryResponse);
+          const categoryIndex = flattenCategoryTree(categoryTree);
+          const items = productRows.map(row => mapApiProduct(row, categoryIndex));
+          const availableCategoryTree = categoriesWithProducts(categoryTree, productRows);
+          const categoryOptions = getCategoryOptions(availableCategoryTree);
           const brands = [...new Set(items.map(item => item.brand).filter(Boolean))].map(name => ({ id: name, name, status: 'Active' }));
-          dispatch(productSlice.actions.replaceCatalog({ items, brands, categories: flattenCategories(categoryTree) }));
+          dispatch(productSlice.actions.replaceCatalog({
+            items,
+            brands,
+            categories: categoryOptions.map(category => category.name),
+            categoryOptions,
+            categoryTree: availableCategoryTree,
+          }));
           setApiState({ loading: false, error: '' });
         }).catch(error => {
           if (!active) return;
@@ -3861,9 +3875,8 @@ const PortalLoading = () => <div role="status" className="min-h-40 grid place-it
         if (policy) return <PolicyPage policy={policy} />;
         if (route === '/shop') return <ShopPage navigate={navigate} />;
         if (route.startsWith('/shop/')) {
-          const category = [...categories, ...store.getState().products.items.filter(publiclyListed).flatMap(p => p.subCategories)]
-            .find(item => encodeURIComponent(item) === route.slice(6));
-          if (category) return <ShopPage key={route} navigate={navigate} category={category} />;
+          const category = store.getState().products.categoryOptions.find(item => encodeURIComponent(item.slug) === route.slice(6) || encodeURIComponent(item.name) === route.slice(6));
+          if (category) return <ShopPage key={route} navigate={navigate} category={category.slug} />;
         }
         if (route.startsWith('/product/')) return <ProductDetailPage key={route} productId={route.split('/product/')[1]} navigate={navigate} />;
         if (route === '/features') return <BeautyStudioPage subTab="quiz" navigate={navigate} />;

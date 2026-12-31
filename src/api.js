@@ -117,7 +117,11 @@ export const unwrap = response => response?.data ?? response;
 
 export function listData(response) {
   const data = unwrap(response);
-  return Array.isArray(data) ? data : Array.isArray(data?.data) ? data.data : [];
+  if (Array.isArray(data)) return data;
+  for (const key of ['data', 'items', 'products', 'categories', 'results']) {
+    if (Array.isArray(data?.[key])) return data[key];
+  }
+  return [];
 }
 
 export async function login(email, password, panel) {
